@@ -93,7 +93,7 @@ recbox --version
 ```
 $ recbox --output 1920x1080
 Display:  LG UltraFine  3840x2160 (scale 2.0x)
-Guide:    1920x1080 px, centered
+Guide:    960x540 pt, centered
 OBS Crop  Left: 960  Top: 540  Right: 960  Bottom: 540
 Output:   1920x1080
 
@@ -103,6 +103,7 @@ Ctrl-C to quit.
 OBS のクロップフィルタにそのまま入力できる Left / Top / Right / Bottom を起動時に必ず表示する。
 
 - ディスプレイ名は `NSScreen.localizedName` を使う
+- `Guide` 行は画面上の見え方を**ポイント**で示し、`Output` 行の**物理ピクセル**と対にする。両者の比がスケールの確認になる
 - `scale 2.0x` は scaleX を小数第 1 位まで表示する。scaleX と scaleY が一致しない場合のみ `scale 2.0x/1.8x` の形式で両方を表示する
 - 列の桁揃えは上の例に準じる。空白数を厳密には規定しない (自動テストの対象外)
 
@@ -122,8 +123,9 @@ $ recbox --list
 
 | code | 条件 |
 |---|---|
-| 0 | 正常終了 (Ctrl-C / SIGTERM による終了を含む) |
-| 1 | 引数エラー、ディスプレイ解決失敗、指定サイズが対象ディスプレイに収まらない |
+| 0 | 正常終了 (Ctrl-C / SIGTERM による終了、`--help` / `--list` / `--version` を含む) |
+| 1 | 起動時 — 引数エラー、ディスプレイ解決失敗、指定サイズが対象ディスプレイに収まらない |
+| 1 | 起動後 — ディスプレイ構成変更に追従できない (§10)。`--display` 明示時に対象が外れた / `--output` 明示時に収まらなくなった / ディスプレイが 1 枚も残らない |
 
 ## 6. ディスプレイ選択
 
@@ -150,13 +152,16 @@ $ recbox --list
 `NSScreen.backingScaleFactor` だけでは「拡大表示」設定時に実解像度と一致しない。物理ピクセルは `CGDisplayCopyDisplayMode` の `pixelWidth` / `pixelHeight` から取得する。
 
 ```swift
-let displayID = screen.deviceDescription[.init("NSScreenNumber")] as! NSNumber
-let mode = CGDisplayCopyDisplayMode(CGDirectDisplayID(displayID.uint32Value))!
+guard let number = screen.deviceDescription[.init("NSScreenNumber")] as? NSNumber,
+      let mode = CGDisplayCopyDisplayMode(CGDirectDisplayID(number.uint32Value))
+else { return nil }   // この画面は列挙から除外する
 let (pxW, pxH) = (mode.pixelWidth, mode.pixelHeight)
 
 let scaleX = CGFloat(pxW) / screen.frame.width   // ポイント → 物理ピクセル
 let scaleY = CGFloat(pxH) / screen.frame.height
 ```
+
+`CGDisplayCopyDisplayMode` は無効な display ID に対して nil を返す。`NSScreen.screens` を列挙してから問い合わせるまでの間にディスプレイが外れると nil になるため、**強制アンラップで実装しない**。nil のディスプレイは列挙結果から除外し、除外後に 1 枚も残らなければ §10 と同じくエラー終了する (exit 1)。§10 の通知処理中は特に起こりやすく、ここを潰さないと §17 の「ディスプレイの抜き差しでクラッシュしない」を満たせない。
 
 ### 7.2 `--output` 省略時 (auto)
 
@@ -189,7 +194,7 @@ guideHpt = outH / scaleY
 
 収まるかどうかは物理ピクセルで判定する (`outW <= pxW && outH <= pxH`)。**収まらない場合はエラー終了する** (exit 1)。crop 値が不正確になり、本ツールの目的を果たせないため。
 
-メッセージに含める最大サイズは、任意アスペクトを許可する以上、**対象ディスプレイの物理解像度そのもの**とする (auto が算出する 16:9 の値ではない)。
+メッセージに含める最大サイズは、任意アスペクトを許可する以上 auto が算出する 16:9 の値ではなく、**対象ディスプレイの物理解像度を偶数に切り捨てた値** (`floor(pxW/2)*2 x floor(pxH/2)*2`) とする。偶数に落とすのは、§5.2.1 で `--output` を偶数に限っているため、奇数解像度のディスプレイで「そのまま入力すると弾かれる max」を示さないようにするためである。
 
 ```
 Error: 3840x2160 does not fit on "Built-in Retina Display" (max 3024x1964).
@@ -250,7 +255,20 @@ layer.fillColor = NSColor.black.withAlphaComponent(dim).cgColor
 
 Lua 版は 4 枚の矩形で領域外を塗っていたが、even-odd fill のほうが境界に隙間や重なりが出ない。
 
-`holeRect` は**ウィンドウローカル座標**で与える。§8 の `guideX` / `guideY` はグローバル座標なので、`guideX - frame.x` / `guideY - frame.y` に変換してから渡す。
+`holeRect` は**ウィンドウローカル座標**で与え、値は §8 の crop 値から逆算する。
+
+```swift
+let holeRect = CGRect(
+    x: CGFloat(left) / scaleX,
+    y: CGFloat(top) / scaleY,     // §8 のとおり top は画面下端からの距離でもある (中央固定のため)
+    width: CGFloat(outW) / scaleX,
+    height: CGFloat(outH) / scaleY
+)
+```
+
+§7.3 のポイント値 (`guideWpt`) から直接作らないのは、物理ピクセル数が奇数のディスプレイでガイド端が半ピクセル位置に来て、暗幕のエッジと crop 境界が 0.5px ずれるためである。ずれると crop 領域に暗幕が混入し、録画の端に薄い暗線が出る。整数の crop 値から逆算すれば定義上ずれない。
+
+`y` に `top` を使えるのは §8 と同じ中央固定の前提に乗っているためで、中央固定をやめる場合は §8 の式と一緒に直す。
 
 ### 9.3 アクティベーションポリシー
 
@@ -272,7 +290,7 @@ NSApp.setActivationPolicy(.prohibited)   // Dock にもメニューバーにも�
 - 上記いずれの場合も、**crop 値が変化したら stdout に再表示する**。この通知は解像度変更 1 回につき複数回発火しうるため、直前に表示した crop 値を保持して比較し、**変化がなければ何も出力しない**
 
 ```
-Display changed: MacBook Pro Built-in Retina Display  3024x1964 (scale 2.0x)
+Display changed: Built-in Retina Display  3024x1964 (scale 2.0x)
 OBS Crop  Left: 552  Top: 292  Right: 552  Bottom: 292
 Output:   1920x1080
 ```
@@ -314,7 +332,7 @@ src.resume()
 | ビルド | Swift Package Manager (`swift build -c release`) |
 | テスト | Swift Testing (`swift test`)。ツールチェーン同梱のため package 依存は増やさない |
 | lint / format | `swift format` (ツールチェーン同梱)。設定は `.swift-format` |
-| CI | GitHub Actions (`.github/workflows/ci.yml`) で lint → build → test |
+| CI | GitHub Actions。`ci.yml` で lint → build → test、`release.yml` で `v*` タグから Release 発行 (§19) |
 | Xcode | **不要**。CommandLineTools のみで完結 |
 | 対応 OS | macOS 26.0 以降 |
 | 外部依存 | なし (引数パースも自前。テスト / lint もツールチェーン同梱のものだけを使う) |
@@ -391,8 +409,10 @@ recbox/
 │   ├── GuideGeometry.swift      # サイズ算出、crop 値算出
 │   └── OverlayPanel.swift       # NSPanel + CAShapeLayer
 └── Tests/recboxTests/
-    ├── GuideGeometryTests.swift # サイズ算出 / crop 値算出
-    └── ArgumentParsingTests.swift
+    ├── GuideGeometryTests.swift    # サイズ算出 / crop 値算出
+    ├── DisplayResolverTests.swift  # 選択ロジック (tie-break / 3 種のエラー)
+    ├── ArgumentParsingTests.swift  # §5.2.1 の規約
+    └── VersionTests.swift          # recboxVersion の書式
 ```
 
 `Sources/recbox` は 150〜200 行規模なので、これ以上は分割しない。
@@ -403,7 +423,7 @@ recbox/
 
 ### 起動
 
-- `recbox --help` / `--list` が正しく表示され、exit 0 で終了する
+- `recbox --help` / `--list` / `--version` が正しく表示され、exit 0 で終了する
 - `recbox` 単体で最大ディスプレイにガイドが出る
 - Dock にアイコンが出ない
 - メニューバーにアイコンが出ない
@@ -451,6 +471,7 @@ recbox/
 - `swift build -c release` が Xcode なしで成功する
 - `swift test` が通る (§13.2 の対象範囲)
 - `swift format lint --strict --recursive Sources Tests` が無警告で通る
+- `--version` が `Version.swift` の値を表示する
 - GitHub Actions の CI が green になる
 - 4K ディスプレイ上に指定サイズのガイドが表示される
 - ガイド表示中に背面アプリを通常操作できる
