@@ -1,0 +1,33 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    # Package.swift が platforms: [.macOS(.v26)] を要求するため、
+    # macOS 26 SDK / Swift 6.2 を持つ runner が必要。
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: ツールチェーンのバージョンを表示
+        run: swift --version
+
+      - name: lint
+        run: swift format lint --strict --recursive Sources Tests
+
+      - name: build
+        run: swift build -c release
+
+      - name: test
+        run: swift test
