@@ -58,6 +58,7 @@ OBS ではディスプレイ全体をキャプチャし、本ツールが示す�
 recbox [--display <name|index>] [--output <WxH>] [--dim <0.0-1.0>]
 recbox --list
 recbox --help
+recbox --version
 ```
 
 ### 5.2 オプション
@@ -69,6 +70,23 @@ recbox --help
 | `--dim <0.0-1.0>` | `0.5` | 領域外を覆う黒の不透明度 |
 | `--list` | — | 接続中のディスプレイを一覧表示して終了 |
 | `--help` | — | 使い方を表示して終了 |
+| `--version` | — | バージョンを表示して終了 (`recbox 0.1.0` 形式) |
+
+### 5.2.1 引数パースの規約
+
+自前パースのため、受理する形を最小限に絞る。判断に迷う入力は**すべてエラー (exit 1)** とし、暗黙の解釈を持ち込まない。
+
+- 値はスペース区切りのみ (`--output 1920x1080`)。`--output=1920x1080` は受け付けない
+- 短縮形 (`-o` / `-d` / `-h` 等) は持たない
+- `WxH` の区切りは**小文字 `x` のみ**。`1920X1080` は受け付けない
+- `--output` の W / H は **2 以上の偶数**。奇数・0・負値・非数値はエラー (コーデックの偶数要件は auto / 明示指定を問わず適用する)
+- `--dim` は **0.0 以上 1.0 以下**。範囲外はエラーとし、clamp しない。`--dim 0` は暗幕が消えて境界が見えなくなるが、値としては許可する
+- 同じオプションを複数回指定したらエラー (後勝ちにしない)
+- 未知のオプション、および余分な位置引数はエラー
+- `--help` / `--list` / `--version` は**単独指定のときのみ有効**。他のオプションと併記された場合、およびこれらを 2 つ以上同時に指定した場合はエラー
+- `--version` は `Sources/recbox/Version.swift` の `recboxVersion` を `recbox <version>` の形式で stdout に出力して exit 0 で終了する。値は手で管理し、タグとの一致は release workflow が検証する (§19)
+
+エラーメッセージは**すべて stderr** に出力して exit 1 で終了する。正常系の出力 (§5.3 / §5.4 / §10) は**すべて stdout** に出力する。
 
 ### 5.3 通常起動時の出力 (stdout)
 
@@ -84,6 +102,10 @@ Ctrl-C to quit.
 
 OBS のクロップフィルタにそのまま入力できる Left / Top / Right / Bottom を起動時に必ず表示する。
 
+- ディスプレイ名は `NSScreen.localizedName` を使う
+- `scale 2.0x` は scaleX を小数第 1 位まで表示する。scaleX と scaleY が一致しない場合のみ `scale 2.0x/1.8x` の形式で両方を表示する
+- 列の桁揃えは上の例に準じる。空白数を厳密には規定しない (自動テストの対象外)
+
 ### 5.4 `--list` の出力 (stdout)
 
 ```
@@ -93,6 +115,8 @@ $ recbox --list
 ```
 
 `[default]` は引数省略時に選ばれるディスプレイを示す。
+
+番号は `NSScreen.screens` の並び順に 1 から振る。**この番号が同じディスプレイを指すことを実行間で保証しない** (ディスプレイの抜き差しや OS の都合で並び順は変わりうる)。`--display <番号>` を使う前には毎回 `--list` を実行する前提とする。安定した指定が必要な場合は名前指定を使う。
 
 ### 5.5 exit code
 
@@ -105,13 +129,19 @@ $ recbox --list
 
 ### 6.1 自動選択
 
-引数省略時は、接続中のディスプレイのうち**物理ピクセル数が最大**のものを選ぶ。外部 4K が繋がっていればそれ、なければ内蔵が選ばれる。
+引数省略時は、接続中のディスプレイのうち**物理ピクセル数 (`pxW * pxH`) が最大**のものを選ぶ。外部 4K が繋がっていればそれ、なければ内蔵が選ばれる。
+
+同解像度のディスプレイが複数ある場合 (同型モニタ 2 枚など) は、**`--list` の番号が小さいもの**を選ぶ。ここは名前指定が必ず複数一致してしまう構成でもあるため、意図した側に出すには `--display <番号>` を使う。
 
 ### 6.2 明示指定
 
 `--display` の値が数字のみなら `--list` の番号、それ以外は名前の部分一致として扱う。
 
-**複数一致した場合はエラー終了する** (exit 1)。候補を stderr に列挙して `--list` を促す。曖昧なまま片方を選ぶと、意図しないディスプレイに出たことに気付けないため。
+いずれも次の場合はエラー終了する (exit 1)。
+
+- **名前が複数のディスプレイに一致した** — 候補を stderr に列挙して `--list` を促す。曖昧なまま片方を選ぶと、意図しないディスプレイに出たことに気付けないため
+- **名前がどのディスプレイにも一致しない**
+- **番号が範囲外** — 接続中のディスプレイ数を stderr に示して `--list` を促す
 
 ## 7. 出力サイズの算出
 
@@ -138,9 +168,13 @@ hPt = wPt * 9 / 16
 if hPt > frame.height:
     hPt = frame.height
     wPt = hPt * 16 / 9
-outW = round(wPt * scaleX / 2) * 2
-outH = round(hPt * scaleY / 2) * 2
+outW = floor(wPt * scaleX / 2) * 2
+outH = floor(hPt * scaleY / 2) * 2
 ```
+
+丸めは **`floor` (切り捨て) を使い、`round` は使わない**。`round` は切り上げ方向に振れるため、物理ピクセル数が奇数のディスプレイで算出値が画面をはみ出し、§7.3 の「収まらない場合はエラー」と衝突する。auto は定義上必ず収まらなければならない。
+
+切り捨てにより、算出結果は厳密な 16:9 から**最大 2px ずれる**。3024x1964 (1512x982pt @2.0x) の例では `hPt = 850.5` → `outH = 1700` となり、3024:1700 は 16:9 (= 3024:1701) に対して 1px 小さい。OBS 側は基本解像度・出力解像度を本ツールが表示した値にそのまま合わせるため、実用上の問題は生じない。
 
 ### 7.3 `--output` 明示時
 
@@ -151,10 +185,14 @@ guideWpt = outW / scaleX
 guideHpt = outH / scaleY
 ```
 
-**ディスプレイに収まらない場合はエラー終了する** (exit 1)。crop 値が不正確になり、本ツールの目的を果たせないため。メッセージには対象ディスプレイで指定可能な最大サイズを含める。
+**`--output` は任意のアスペクト比を許可する。** 16:9 は auto の既定であって制約ではない。縦長や正方形の録画領域が必要になることもあるため、比率の検査は行わない。
+
+収まるかどうかは物理ピクセルで判定する (`outW <= pxW && outH <= pxH`)。**収まらない場合はエラー終了する** (exit 1)。crop 値が不正確になり、本ツールの目的を果たせないため。
+
+メッセージに含める最大サイズは、任意アスペクトを許可する以上、**対象ディスプレイの物理解像度そのもの**とする (auto が算出する 16:9 の値ではない)。
 
 ```
-Error: 3840x2160 does not fit on "Built-in Retina Display" (max 3024x1700).
+Error: 3840x2160 does not fit on "Built-in Retina Display" (max 3024x1964).
        Run `recbox --list` to see available displays.
 ```
 
@@ -173,6 +211,8 @@ bottom = pxH - top  - outH
 ```
 
 OBS の Display Capture はメニューバーを含む画面全体を対象とするため、`visibleFrame` ではなく `frame` を使う。
+
+**`top` の算出は暗黙にガイドの中央固定に依存している。** AppKit の座標系は下原点のため `(guideY - frame.y)` はガイド下端から画面下端までの距離であり、OBS の `top` (上端からの距離) とは本来別物である。ガイドが上下中央にあるおかげで両者が一致しているにすぎない。将来ガイドを中央以外に置けるようにする場合、この式は `top = pxH - bottomDistance - outH` に直す必要がある。中央固定は §3 でスコープ外としているため、当面はこの式のままとし、コードにも同趣旨のコメントを残す。
 
 ## 9. オーバーレイの描画
 
@@ -193,6 +233,8 @@ panel.level = .screenSaver
 panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
 ```
 
+表示には **`orderFrontRegardless()` を使う**。§9.3 の `.prohibited` ポリシーではアプリがキーウィンドウを持てず、`makeKeyAndOrderFront(_:)` では表示されない。
+
 ### 9.2 暗幕
 
 `CAShapeLayer` の even-odd fill rule で、画面全体の矩形から中央の録画領域を抜く。
@@ -208,6 +250,8 @@ layer.fillColor = NSColor.black.withAlphaComponent(dim).cgColor
 
 Lua 版は 4 枚の矩形で領域外を塗っていたが、even-odd fill のほうが境界に隙間や重なりが出ない。
 
+`holeRect` は**ウィンドウローカル座標**で与える。§8 の `guideX` / `guideY` はグローバル座標なので、`guideX - frame.x` / `guideY - frame.y` に変換してから渡す。
+
 ### 9.3 アクティベーションポリシー
 
 ```swift
@@ -221,8 +265,11 @@ NSApp.setActivationPolicy(.prohibited)   // Dock にもメニューバーにも�
 `NSApplication.didChangeScreenParametersNotification` を監視する。
 
 - **解像度変更 / 再接続** — ガイドを再計算して描き直す
-- **対象ディスプレイが外れた** — 残っているディスプレイのうち最大のものへ自動フォールバックする
-- 上記いずれの場合も、**crop 値が変化したら stdout に再表示する**
+- **対象ディスプレイが外れた** — 挙動は対象の選び方によって分ける
+  - **auto 選択だった場合** — 残っているディスプレイのうち最大のもの (§6.1 の規則、tie-break 込み) へ自動フォールバックする
+  - **`--display` で明示指定していた場合** — **フォールバックせず stderr にメッセージを出して exit 1** で終了する。指定したディスプレイに出すことがユーザーの意図であり、黙って別の画面へ移るのは §6.2 で「複数一致をエラーにする」理由と同じ事故 (意図しないディスプレイに出たことに気付けない) を招くため
+- **`--output` を明示していて、変更後のディスプレイに収まらなくなった** — 起動時と同じくエラー終了する (exit 1)。crop 値が不正確になる条件は起動時と変わらないため
+- 上記いずれの場合も、**crop 値が変化したら stdout に再表示する**。この通知は解像度変更 1 回につき複数回発火しうるため、直前に表示した crop 値を保持して比較し、**変化がなければ何も出力しない**
 
 ```
 Display changed: MacBook Pro Built-in Retina Display  3024x1964 (scale 2.0x)
@@ -244,6 +291,8 @@ let src = DispatchSource.makeSignalSource(signal: SIGINT, queue: .main)
 src.setEventHandler { NSApp.terminate(nil) }
 src.resume()
 ```
+
+**SIGTERM も同じ手順で登録する** (`signal(SIGTERM, SIG_IGN)` + `DispatchSource.makeSignalSource(signal: SIGTERM, queue: .main)`)。生成した `DispatchSourceSignal` は解放されると停止するため、どちらもプロセス終了まで生存する場所に保持する。
 
 プロセスが終了すればウィンドウも消えるため、オーバーレイが画面に取り残される事故は起きない。
 
@@ -299,10 +348,28 @@ executable target を `.testTarget` の依存に直接指定し、`@testable imp
 
 自動テストの対象は**画面を必要としない純粋な計算**に限定する。
 
-- `GuideGeometry` — auto サイズ算出 (16:9 / 偶数丸め / 高さ基準への切り替え)、crop 値算出、収まらないサイズの判定
-- `main.swift` の引数パース — `--output WxH` / `--dim` の妥当性、不正値のエラー
+- `GuideGeometry` — auto サイズ算出 (16:9 / 偶数切り捨て / 高さ基準への切り替え)、crop 値算出、収まらないサイズの判定
+- `DisplayResolver` の選択ロジック — §6.1 の tie-break、§6.2 の 3 種のエラー (複数一致 / 不一致 / 番号が範囲外)
+- `main.swift` の引数パース — §5.2.1 の規約 (偶数要件、`--dim` の範囲、重複指定、未知オプション、`--help` / `--list` / `--version` の単独指定)
+- `recboxVersion` の書式 — `^\d+\.\d+\.\d+$` に一致すること。手管理の値なので、タグを打つ前に typo を落とせるようテストで押さえる
 
-`DisplayResolver` と `OverlayPanel` は実ディスプレイと GUI セッションに依存するため自動テストの対象外とし、§15 の手動テスト項目でカバーする。ディスプレイ情報を引数として受け取る純粋関数と、`NSScreen` / `CGDisplay` に触れる薄い層を分けて書き、前者だけをテストする。
+`OverlayPanel` と、`NSScreen` / `CGDisplay` に触れる層は実ディスプレイと GUI セッションに依存するため自動テストの対象外とし、§15 の手動テスト項目でカバーする。ディスプレイ情報を引数として受け取る純粋関数と、OS API に触れる薄い層を分けて書き、前者だけをテストする。
+
+境界としてディスプレイ 1 枚分の値を持つ struct を定義し、純粋関数はこれだけを入力に取る。
+
+```swift
+struct DisplayInfo {
+    let index: Int          // --list の番号 - 1
+    let name: String        // NSScreen.localizedName
+    let frame: CGRect       // NSScreen.frame (ポイント、グローバル座標)
+    let pixelWidth: Int     // CGDisplayCopyDisplayMode の pixelWidth
+    let pixelHeight: Int
+    var scaleX: CGFloat { CGFloat(pixelWidth) / frame.width }
+    var scaleY: CGFloat { CGFloat(pixelHeight) / frame.height }
+}
+```
+
+`DisplayResolver` は `[NSScreen]` から `[DisplayInfo]` を組み立てる部分 (テスト対象外) と、`[DisplayInfo]` と `--display` の値から 1 枚を選ぶ部分 (テスト対象) に分ける。後者は §6.1 の tie-break と §6.2 の 3 種のエラーを含むため、テストの価値が高い。
 
 ## 14. ディレクトリ構成
 
@@ -312,11 +379,14 @@ recbox/
 ├── README.md
 ├── LICENSE
 ├── .swift-format                # lint / format 設定
-├── .github/workflows/ci.yml     # lint → build → test
+├── .github/workflows/
+│   ├── ci.yml                   # lint → build → test
+│   └── release.yml              # v* タグで build → test → Release 作成
 ├── docs/
 │   └── specs/recbox.md          # 本仕様
 ├── Sources/recbox/
 │   ├── main.swift               # 引数パース、エントリポイント
+│   ├── Version.swift            # recboxVersion (手で更新。タグと突き合わせる)
 │   ├── DisplayResolver.swift    # ディスプレイ選択、物理ピクセル取得
 │   ├── GuideGeometry.swift      # サイズ算出、crop 値算出
 │   └── OverlayPanel.swift       # NSPanel + CAShapeLayer
@@ -340,7 +410,7 @@ recbox/
 
 ### ガイド
 
-- 録画領域が指定どおりの 16:9 になっている
+- 録画領域が指定どおりのサイズになっている (auto では偶数切り捨てにより厳密な 16:9 から最大 2px ずれる。§7.2 参照)
 - 領域外だけが暗くなり、領域内には何も描画されない
 - 背面アプリをクリック・スクロール・ドラッグできる
 - Space を切り替えても表示され続ける
@@ -351,9 +421,11 @@ recbox/
 - `--display` の部分一致が効く
 - `--display` が複数一致したときエラーになり、候補が表示される
 - `--display 2` の番号指定が効く
-- 収まらないサイズを指定するとエラーになり、最大サイズが表示される
-- 起動中にディスプレイを抜くと、残ったディスプレイへフォールバックし crop 値が再表示される
-- 起動中に解像度を変えると再描画され、crop 値が再表示される
+- `--display` が範囲外の番号のときエラーになる
+- 収まらないサイズを指定するとエラーになり、最大サイズ (物理解像度) が表示される
+- 起動中にディスプレイを抜くと、**auto 選択時は**残ったディスプレイへフォールバックし crop 値が再表示される
+- 起動中にディスプレイを抜くと、**`--display` 明示時は**フォールバックせずエラー終了する
+- 起動中に解像度を変えると再描画され、crop 値が再表示される。変化がなければ何も出力されない (同じ crop 値が連続表示されない)
 
 ### 終了
 
@@ -390,7 +462,26 @@ recbox/
 
 ## 18. 移行に関する決定事項
 
-- **リポジトリ** — `fillin/recbox` (ローカル: `~/Project/fillin/recbox`)
+- **リポジトリ** — `fillin-inc/recbox` (private。ローカル: `~/Project/fillin/recbox`)
 - **既存 `fillin/recording-guide-app`** — 一旦そのまま残す。`recbox` が安定したら削除する。方針が真逆 (Xcode プロジェクト / メニューバー常駐 / UserDefaults 永続化) のため、そちらの spec は参照しない
 - **`dotfiles` 側の後始末** — `recbox` 完成後に `.hammerspoon/recording_guide.lua` を削除し、`init.lua:158` の `require("recording_guide")` を除去する。手順は `dotfiles/docs/plans/add-recording-guide.md:236-237` にある
 - **対応 OS の下限** — macOS 26.0。自分と社内でしか使わないため、OS バージョン分岐を持たない
+
+## 19. 配布とバージョニング
+
+- **配布経路** — GitHub Release。`main` 上のコミットに `v` 始まりのタグを打つと、`.github/workflows/release.yml` が build → test → Release 作成まで行う
+- **タグの制約** — タグは `main` に含まれるコミットにのみ打つ。workflow 側で `git merge-base --is-ancestor` により検証し、含まれない場合は失敗させる
+- **成果物** — `recbox-<tag>-macos-<arch>.tar.gz` (バイナリ + LICENSE + README) と SHA-256 チェックサム。runner が Apple Silicon のため **arm64 単一アーキテクチャ**であり、universal binary は作らない
+- **署名** — ad-hoc のまま。Developer ID 署名 / notarization は §3 のスコープ外を維持する。このためブラウザ経由でダウンロードすると quarantine 属性が付いて Gatekeeper に止められる。`gh release download` で取得すれば quarantine は付かないため、こちらを既定の入手手順とする (README に記載)
+- **バージョンの正** — `Sources/recbox/Version.swift` の `recboxVersion` を唯一の正とし、**手で更新する**。ビルド時に値を注入しないため、ローカルでビルドしたバイナリでも `--version` が実際の版を返す
+
+  ```swift
+  // Sources/recbox/Version.swift
+  let recboxVersion = "0.1.0"
+  ```
+
+  Swift には Go の `-ldflags "-X main.version=..."` に相当する仕組みが無く (`swiftc -D` は Bool のコンパイル条件しか定義できない)、注入するにはビルド前のソース生成が要る。生成方式ではローカルビルドの版が不定になるため採らない。
+
+- **タグとの整合** — release workflow は build の前に `Version.swift` の値とタグを突き合わせ、`v<recboxVersion>` がタグ名と一致しなければ**その場で失敗する**。手管理の値とタグがずれた Release が出ることを防ぐ
+- **リリース手順** — 1. `Version.swift` を更新する PR を `main` にマージする → 2. そのコミットに `v<version>` のタグを打って push する
+- **ブランチ** — リリースブランチは切らない。GitHub Flow のまま `main` にタグを打つ
