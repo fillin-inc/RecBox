@@ -27,13 +27,31 @@ OBS ではディスプレイ全体をキャプチャし、`recbox` が示す領�
 - GUI セッション(SSH 越しやログイン画面では動作しない)
 - 画面収録権限は**不要**(画面に描画するだけのため)
 
-## ビルド
+## インストール
+
+### Release から入手する (推奨)
+
+private リポジトリのため `gh` CLI を使う。
+
+```sh
+gh release download --repo fillin-inc/recbox --pattern 'recbox-*-macos-*.tar.gz' --dir "$TMPDIR"
+tar -xzf "$TMPDIR"/recbox-*-macos-*.tar.gz -C "$TMPDIR"
+install -m 755 "$TMPDIR/recbox" /usr/local/bin/recbox
+```
+
+配布バイナリは **Apple Silicon (arm64) 向けのみ**で、署名は ad-hoc(notarization していない)。そのため**ブラウザ経由でダウンロードすると quarantine 属性が付き、Gatekeeper に止められる**。上記の `gh release download` なら quarantine は付かない。ブラウザで取得した場合は展開後に属性を外す。
+
+```sh
+xattr -d com.apple.quarantine ./recbox
+```
+
+### ソースからビルドする
 
 Xcode は不要で、CommandLineTools だけで完結する。
 
 ```sh
 swift build -c release
-cp .build/release/recbox /usr/local/bin/   # 任意: PATH に置く
+install -m 755 .build/release/recbox /usr/local/bin/recbox
 ```
 
 ## 使い方
@@ -42,6 +60,7 @@ cp .build/release/recbox /usr/local/bin/   # 任意: PATH に置く
 recbox [--display <name|index>] [--output <WxH>] [--dim <0.0-1.0>]
 recbox --list
 recbox --help
+recbox --version
 ```
 
 | オプション | 既定値 | 説明 |
@@ -51,8 +70,13 @@ recbox --help
 | `--dim <0.0-1.0>` | `0.5` | 領域外を覆う黒の不透明度 |
 | `--list` | — | 接続中のディスプレイを一覧表示して終了 |
 | `--help` | — | 使い方を表示して終了 |
+| `--version` | — | バージョンを表示して終了 |
 
 `--display` を省略すると、接続中のディスプレイのうち**物理ピクセル数が最大**のものが選ばれる。`--output` を省略すると、対象ディスプレイの横幅目一杯を 16:9 で確保する。
+
+- `--output` の幅・高さは **2 以上の偶数**(コーデックの偶数要件)。アスペクト比は 16:9 に限らず任意
+- `--dim` は **0.0 以上 1.0 以下**。範囲外は clamp せずエラーになる
+- `--display <番号>` の番号は実行間で同じディスプレイを指す保証がないため、使う前に毎回 `--list` を実行する。安定した指定が要る場合は名前で指定する
 
 起動すると、OBS のクロップフィルタにそのまま入力できる値が表示される。
 
@@ -109,6 +133,24 @@ swift format --in-place --recursive Sources Tests    # 自動整形
 自動テストの対象は画面を必要としない純粋な計算(サイズ算出 / crop 値算出 / 引数パース)に限定している。ディスプレイ解決とオーバーレイ描画は [`docs/specs/recbox.md`](docs/specs/recbox.md) の「15. 手動テスト項目」を実機で確認する。
 
 上記 3 コマンドは GitHub Actions([`.github/workflows/ci.yml`](.github/workflows/ci.yml))でも実行される。
+
+### リリース
+
+バージョンの正は `Sources/recbox/Version.swift` の `recboxVersion` で、**手で更新する**。
+
+1. `Version.swift` を新しいバージョンに更新する PR を `main` にマージする
+2. そのコミットに `v<version>` のタグを打って push する
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+タグを push すると [`.github/workflows/release.yml`](.github/workflows/release.yml) が build → test → Release 作成まで行う。
+
+- タグは `main` に含まれるコミットにのみ打つ(含まれないタグは workflow が検証して失敗する)
+- `Version.swift` の値とタグが食い違う場合も、ビルド前に workflow が失敗する
+- 成果物は `recbox-<tag>-macos-arm64.tar.gz` と SHA-256 チェックサム
 
 - 詳細仕様: [`docs/specs/recbox.md`](docs/specs/recbox.md)
 - エージェント向けガイドライン: [`AGENTS.md`](AGENTS.md)

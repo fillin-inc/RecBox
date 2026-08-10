@@ -1,0 +1,61 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    # Package.swift が platforms: [.macOS(.v26)] を要求するため、
+    # macOS 26 SDK / Swift 6.2 を持つ runner が必要。
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      - name: タグが main 上にあることを確認
+        run: |
+          if ! git merge-base --is-ancestor "$GITHUB_SHA" origin/main; then
+            echo "::error::タグ ${GITHUB_REF_NAME} は main に含まれていません。main 上のコミットにタグを打ち直してください。"
+            exit 1
+          fi
+
+      - name: Version.swift とタグの一致を確認
+        run: |
+          version=$(sed -n 's/^let recboxVersion *= *"\([^"]*\)".*/\1/p' Sources/recbox/Version.swift)
+          if [ -z "$version" ]; then
+            echo "::error::Sources/recbox/Version.swift から recboxVersion を読み取れませんでした。定義の書式を確認してください。"
+            exit 1
+          fi
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Version.swift の値 (v${version}) がタグ ${GITHUB_REF_NAME} と一致しません。Version.swift を更新した PR を main にマージしてから、タグを打ち直してください。"
+            exit 1
+          fi
+
+      - name: test
+        run: swift test
+
+      - name: build
+        run: swift build -c release
+
+      - name: アーカイブを作成
+        run: |
+          name="recbox-${GITHUB_REF_NAME}-macos-$(uname -m)"
+          mkdir -p dist
+          cp .build/release/recbox LICENSE README.md dist/
+          tar -czf "${name}.tar.gz" -C dist .
+          shasum -a 256 "${name}.tar.gz" > "${name}.tar.gz.sha256"
+          echo "ASSET=${name}.tar.gz" >> "$GITHUB_ENV"
+
+      - name: Release を作成
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" \
+            --title "$GITHUB_REF_NAME" \
+            --generate-notes \
+            "$ASSET" "$ASSET.sha256"
