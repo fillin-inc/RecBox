@@ -302,6 +302,196 @@ private func printDisplayList(_ displays: [DisplayInfo], defaultDisplay: Display
     }
 }
 
+/// `--output` が対象ディスプレイに収まらないときのエラーを stderr に出力する (spec §7.3)。
+///
+/// 起動時と、ディスプレイ構成変更後の再計算時 (spec §10) の両方から使う。エラー表示は
+/// 2 行構成で、1 行目のインデントに合わせて代替ディスプレイの確認手段を案内する。
+private func printSizeDoesNotFitError(_ error: Error) {
+    printError((error as? LocalizedError)?.errorDescription ?? "\(error)")
+    FileHandle.standardError.write(
+        Data("       Run `recbox --list` to see available displays.\n".utf8)
+    )
+}
+
+/// 直前に表示したガイドの状態 (spec §10)。再表示するかどうかの判定に使う。テスト対象 (§13.2)。
+///
+/// crop 値だけで比較してはならない。同解像度の別ディスプレイへ auto フォールバックした
+/// 場合、crop 値は同じままでも OBS 側でキャプチャ対象のディスプレイを変える必要がある
+/// ため、対象 `displayID` と表示名も比較対象に含める。物理解像度とスケールを含めるのは、
+/// crop 値と output サイズが同じでも「拡大表示」設定の変更でポイント ↔ 物理ピクセルの
+/// 対応が変わりうるため。ここに挙げた全項目が同じときだけ出力を省略する。
+struct GuideSnapshot: Equatable {
+    let displayID: CGDirectDisplayID
+    let displayName: String
+    let pixelWidth: Int
+    let pixelHeight: Int
+    let scaleX: CGFloat
+    let scaleY: CGFloat
+    let crop: GuideGeometry.CropInsets
+    let outputPixelWidth: Int
+    let outputPixelHeight: Int
+
+    init(display: DisplayInfo, size: GuideGeometry.Size, crop: GuideGeometry.CropInsets) {
+        self.displayID = display.displayID
+        self.displayName = display.name
+        self.pixelWidth = display.pixelWidth
+        self.pixelHeight = display.pixelHeight
+        self.scaleX = display.scaleX
+        self.scaleY = display.scaleY
+        self.crop = crop
+        self.outputPixelWidth = size.pixelWidth
+        self.outputPixelHeight = size.pixelHeight
+    }
+}
+
+/// ディスプレイ構成変更後の Display / OBS Crop / Output を stdout に表示する (spec §10)。
+///
+/// 起動時 (§5.3) と違って `Guide` 行は出さず、OBS 側の設定に必要な 3 行だけをまとめて
+/// 再表示する。
+private func printDisplayChangeSummary(
+    display: DisplayInfo,
+    size: GuideGeometry.Size,
+    crop: GuideGeometry.CropInsets
+) {
+    print(
+        "Display changed: \(display.name)  \(display.pixelWidth)x\(display.pixelHeight) "
+            + "(scale \(formatScale(display)))"
+    )
+    print(
+        "OBS Crop  Left: \(crop.left)  Top: \(crop.top)  "
+            + "Right: \(crop.right)  Bottom: \(crop.bottom)"
+    )
+    print("Output:   \(size.pixelWidth)x\(size.pixelHeight)")
+    // 起動後の出力は run loop の中から行うため、stdout がパイプ / ファイルへ
+    // リダイレクトされていると終了時までバッファに溜まったままになる。crop 値は
+    // 変わった時点で見える必要があるため明示的にフラッシュする (spec §5.3 と同じ理由)。
+    fflush(stdout)
+}
+
+/// ディスプレイ構成変更を監視してガイドを再計算する薄いブリッジ層 (spec §10)。
+///
+/// `NSScreen` / `NSApplication` に触れるため自動テストの対象外 (spec §13.2)。対象の再解決
+/// (`DisplayResolver.reresolve`) と再表示要否の判定 (`GuideSnapshot`) は純粋関数側に置き、
+/// この型は通知監視・debounce・描画更新・エラー終了だけを担う。
+@MainActor
+private final class DisplayChangeWatcher {
+    /// debounce の待ち時間 (spec §10)。
+    ///
+    /// 通知は 1 回の構成変更で複数回発生し、途中の中間状態 (一時的にディスプレイが 0 枚に
+    /// 見える等) が観測されうる。これがないと通常のモード変更や再接続の途中経過を
+    /// 「ディスプレイが 1 枚も残らない」と誤判定して終了しうる。
+    private static let debounceInterval: DispatchTimeInterval = .milliseconds(100)
+
+    private let overlay: OverlayPanel
+    private let requestedOutput: ArgumentParser.OutputSize?
+    private let wasExplicitlySpecified: Bool
+    private var targetDisplayID: CGDirectDisplayID
+    private var snapshot: GuideSnapshot
+    private var pendingRecalculation: DispatchWorkItem?
+    /// `addObserver(forName:object:queue:using:)` が返すトークン。解除できるように保持する。
+    private var observer: NSObjectProtocol?
+
+    init(
+        overlay: OverlayPanel,
+        display: DisplayInfo,
+        size: GuideGeometry.Size,
+        crop: GuideGeometry.CropInsets,
+        requestedOutput: ArgumentParser.OutputSize?,
+        wasExplicitlySpecified: Bool
+    ) {
+        self.overlay = overlay
+        self.requestedOutput = requestedOutput
+        self.wasExplicitlySpecified = wasExplicitlySpecified
+        self.targetDisplayID = display.displayID
+        self.snapshot = GuideSnapshot(display: display, size: size, crop: crop)
+    }
+
+    /// 構成変更通知の監視を開始する。
+    func start() {
+        observer = NotificationCenter.default.addObserver(
+            forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            // `queue: .main` で受けているため、この時点で必ずメインスレッド上にいる。
+            MainActor.assumeIsolated { self?.scheduleRecalculation() }
+        }
+    }
+
+    /// 再計算を debounce して予約する (spec §10)。
+    ///
+    /// 保留中の再計算があれば置き換え、最後の通知から `debounceInterval` 後の
+    /// スナップショットだけを反映する。
+    private func scheduleRecalculation() {
+        pendingRecalculation?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            MainActor.assumeIsolated { self?.recalculate() }
+        }
+        pendingRecalculation = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + Self.debounceInterval, execute: work)
+    }
+
+    /// debounce 後の確定状態でガイドを再計算し、変化があれば再表示する (spec §10)。
+    private func recalculate() {
+        pendingRecalculation = nil
+
+        let displays = DisplayResolver.enumerateDisplays(from: NSScreen.screens)
+        let display: DisplayInfo
+        switch DisplayResolver.reresolve(
+            from: displays,
+            targetDisplayID: targetDisplayID,
+            wasExplicitlySpecified: wasExplicitlySpecified
+        ) {
+        case .resolved(let resolved):
+            display = resolved
+        case .targetLost:
+            printError(
+                "display \"\(snapshot.displayName)\" specified by --display is no longer connected"
+            )
+            exit(1)
+        case .noDisplays:
+            printError(
+                DisplayResolver.SelectionError.noDisplays.errorDescription
+                    ?? "no displays are connected"
+            )
+            exit(1)
+        }
+
+        let size: GuideGeometry.Size
+        if let requested = requestedOutput {
+            do {
+                size = try GuideGeometry.explicitSize(
+                    outputWidth: requested.width,
+                    outputHeight: requested.height,
+                    for: display
+                )
+            } catch {
+                printSizeDoesNotFitError(error)
+                exit(1)
+            }
+        } else {
+            size = GuideGeometry.autoSize(for: display)
+        }
+        let crop = GuideGeometry.cropInsets(for: size, on: display)
+
+        targetDisplayID = display.displayID
+        // ディスプレイの並べ替えのように、再表示条件 (`GuideSnapshot`) には現れないが
+        // パネルの位置には影響する変化もあるため、描画の更新は毎回行う。
+        overlay.update(display: display, size: size, crop: crop)
+
+        let updated = GuideSnapshot(display: display, size: size, crop: crop)
+        guard updated != snapshot else { return }
+        snapshot = updated
+        printDisplayChangeSummary(display: display, size: size, crop: crop)
+    }
+}
+
+/// `DisplayChangeWatcher` の保持先 (spec §10)。
+///
+/// 解放されると通知の監視と保留中の再計算が止まるため、プロセス終了まで生存する場所に
+/// 保持する必要がある。
+private var displayChangeWatcher: DisplayChangeWatcher?
+
 switch ArgumentParser.parse(Array(CommandLine.arguments.dropFirst())) {
 case .success(let options):
     if options.showHelp {
@@ -335,12 +525,7 @@ case .success(let options):
                     for: display
                 )
             } catch {
-                printError((error as? LocalizedError)?.errorDescription ?? "\(error)")
-                // spec §7.3 のエラー表示は 2 行構成で、1 行目のインデントに合わせて
-                // 代替ディスプレイの確認手段を案内する。
-                FileHandle.standardError.write(
-                    Data("       Run `recbox --list` to see available displays.\n".utf8)
-                )
+                printSizeDoesNotFitError(error)
                 exit(1)
             }
         } else {
@@ -361,6 +546,18 @@ case .success(let options):
             overlay.show()
         }
         installTerminationHandlers()
+        // ディスプレイ構成変更への追従 (spec §10)。`--display` の有無で対象が外れたときの
+        // 挙動が変わるため、明示指定だったかどうかをそのまま渡す。
+        let watcher = DisplayChangeWatcher(
+            overlay: overlay,
+            display: display,
+            size: size,
+            crop: crop,
+            requestedOutput: options.outputSize,
+            wasExplicitlySpecified: options.display != nil
+        )
+        watcher.start()
+        displayChangeWatcher = watcher
         // `overlay` は最適化ビルドでは最後の参照 (可視性判定) の直後に解放されうる。
         // `NSPanel` の所有者がいなくなると run loop の途中でオーバーレイが消えるため、
         // `app.run()` を抜けるまで寿命を明示的に延ばす。

@@ -422,6 +422,7 @@ recbox/
 └── Tests/recboxTests/
     ├── GuideGeometryTests.swift    # サイズ算出 / crop 値算出
     ├── DisplayResolverTests.swift  # 選択ロジック (tie-break / 3 種のエラー)
+    ├── DisplayChangeTests.swift    # 構成変更後の対象再解決 / 再表示要否の判定 (§10)
     ├── ArgumentParsingTests.swift  # §5.2.1 の規約
     └── VersionTests.swift          # recboxVersion の書式
 ```

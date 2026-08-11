@@ -65,6 +65,34 @@ final class OverlayPanel {
         maskLayer.contentsScale = panel.backingScaleFactor
     }
 
+    /// ディスプレイ構成変更後の再計算結果を反映する (spec §10)。
+    ///
+    /// 暗幕のパスだけでなくパネルのフレームも毎回設定し直す。対象ディスプレイの解像度が
+    /// 変わった場合はもちろん、ディスプレイの並べ替えでグローバル座標上の原点だけが動く
+    /// 場合もあり、フレームを据え置くとオーバーレイが対象ディスプレイからずれるため。
+    ///
+    /// `CAShapeLayer` の `path` / `frame` 変更は既定で暗黙アニメーションが付く。ガイドの
+    /// 境界が数百 ms かけて移動すると、その間に読み取った crop 値と画面上の枠が食い違うので
+    /// 明示的に切る。
+    func update(
+        display: DisplayInfo,
+        size: GuideGeometry.Size,
+        crop: GuideGeometry.CropInsets
+    ) {
+        panel.setFrame(display.frame, display: true)
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        if let contentView = panel.contentView {
+            maskLayer.frame = contentView.bounds
+        }
+        maskLayer.path = Self.maskPath(display: display, size: size, crop: crop)
+        CATransaction.commit()
+        // 対象ディスプレイが外れた直後は、パネルが表示先を失って画面から降りていることが
+        // ある。フォールバック先で確実に見えるように出し直す。
+        panel.orderFrontRegardless()
+        maskLayer.contentsScale = panel.backingScaleFactor
+    }
+
     /// パネルが実際に画面に出ているか。`.prohibited` から `.accessory` へのフォールバックが
     /// 必要かどうかの判定に使う (spec §9.3)。
     var isVisible: Bool { panel.isVisible }

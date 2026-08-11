@@ -37,6 +37,48 @@ enum DisplayResolver {
         }
     }
 
+    /// 構成変更後に対象ディスプレイを再解決した結果 (spec §10)。
+    enum ReresolutionOutcome: Equatable {
+        /// 対象を確定できた。起動時の対象がそのまま残っていた場合と、auto 選択で別の
+        /// ディスプレイへフォールバックした場合の両方を含む。
+        case resolved(DisplayInfo)
+        /// `--display` で明示指定していた対象が外れた。フォールバックせず exit 1 で終了する。
+        case targetLost
+        /// ディスプレイが 1 枚も残っていない。exit 1 で終了する。
+        case noDisplays
+    }
+
+    /// 構成変更後の `[DisplayInfo]` から対象ディスプレイを再解決する純粋関数 (spec §10)。
+    /// テスト対象 (§13.2)。
+    ///
+    /// 対象は `--display` の番号や名前ではなく `CGDirectDisplayID` で同定し、**同じ ID が
+    /// 存在する限り対象を維持する**。番号は構成変更で変わりうるし同名のディスプレイも
+    /// ありうるため、再解決すると「明示指定時はフォールバックしない」規則を破って
+    /// 意図しないディスプレイへ暗黙に乗り換えてしまう。auto 選択でも同じで、より大きな
+    /// ディスプレイを後から挿しても対象は変えない。
+    ///
+    /// 対象の ID が消えたときだけ、`wasExplicitlySpecified` で挙動を分ける。auto 選択なら
+    /// §6.1 の規則 (tie-break 込み) で再選択し、明示指定なら `.targetLost` を返す。
+    static func reresolve(
+        from displays: [DisplayInfo],
+        targetDisplayID: CGDirectDisplayID,
+        wasExplicitlySpecified: Bool
+    ) -> ReresolutionOutcome {
+        guard !displays.isEmpty else { return .noDisplays }
+        if let retained = displays.first(where: { $0.displayID == targetDisplayID }) {
+            return .resolved(retained)
+        }
+        guard !wasExplicitlySpecified else { return .targetLost }
+        switch select(from: displays, displayArgument: nil) {
+        case .success(let fallback):
+            return .resolved(fallback)
+        case .failure:
+            // `displays` が非空である以上 auto 選択は必ず成功するため到達しない。
+            // 失敗を握り潰して古い対象を使い続けるより、確実に終了する側に倒す。
+            return .noDisplays
+        }
+    }
+
     /// `[NSScreen]` から `[DisplayInfo]` を組み立てる (spec §7.1)。
     ///
     /// テスト対象外 (spec §13.2): `NSScreen` / `CGDisplay` に依存し、実ディスプレイと GUI
