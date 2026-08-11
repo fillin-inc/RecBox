@@ -233,6 +233,30 @@ struct ArgumentParserMiscErrorTests {
         let result = ArgumentParser.parse(["--dim"])
         #expect(result == .failure(.missingValue(option: "--dim")))
     }
+
+    @Test("--display の値省略時に後続の --help を値として飲み込まない")
+    func displayDoesNotSwallowHelpAsValue() {
+        let result = ArgumentParser.parse(["--display", "--help"])
+        #expect(result == .failure(.missingValue(option: "--display")))
+    }
+
+    @Test("--display の値省略時に後続の未知オプションを値として飲み込まない")
+    func displayDoesNotSwallowUnknownOptionAsValue() {
+        let result = ArgumentParser.parse(["--display", "--unknown"])
+        #expect(result == .failure(.missingValue(option: "--display")))
+    }
+
+    @Test("--output の値省略時に後続の --list を値として飲み込まない")
+    func outputDoesNotSwallowListAsValue() {
+        let result = ArgumentParser.parse(["--output", "--list"])
+        #expect(result == .failure(.missingValue(option: "--output")))
+    }
+
+    @Test("--dim の値省略時に後続の --version を値として飲み込まない")
+    func dimDoesNotSwallowVersionAsValue() {
+        let result = ArgumentParser.parse(["--dim", "--version"])
+        #expect(result == .failure(.missingValue(option: "--dim")))
+    }
 }
 
 @Suite("ArgumentParser.parse: --help / --list / --version の単独指定 (spec §5.2.1)")

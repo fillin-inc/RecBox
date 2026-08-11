@@ -92,7 +92,8 @@ enum ArgumentParser {
             case "--display":
                 guard !seenExclusive else { return .failure(.exclusiveOptionMustBeAlone(token)) }
                 guard !seenDisplay else { return .failure(.duplicateOption(token)) }
-                guard index + 1 < arguments.count else {
+                guard index + 1 < arguments.count, !looksLikeOptionToken(arguments[index + 1])
+                else {
                     return .failure(.missingValue(option: token))
                 }
                 options.display = arguments[index + 1]
@@ -103,7 +104,8 @@ enum ArgumentParser {
             case "--output":
                 guard !seenExclusive else { return .failure(.exclusiveOptionMustBeAlone(token)) }
                 guard !seenOutput else { return .failure(.duplicateOption(token)) }
-                guard index + 1 < arguments.count else {
+                guard index + 1 < arguments.count, !looksLikeOptionToken(arguments[index + 1])
+                else {
                     return .failure(.missingValue(option: token))
                 }
                 switch parseOutputValue(arguments[index + 1]) {
@@ -119,7 +121,8 @@ enum ArgumentParser {
             case "--dim":
                 guard !seenExclusive else { return .failure(.exclusiveOptionMustBeAlone(token)) }
                 guard !seenDim else { return .failure(.duplicateOption(token)) }
-                guard index + 1 < arguments.count else {
+                guard index + 1 < arguments.count, !looksLikeOptionToken(arguments[index + 1])
+                else {
                     return .failure(.missingValue(option: token))
                 }
                 let raw = arguments[index + 1]
@@ -143,6 +146,16 @@ enum ArgumentParser {
         }
 
         return .success(options)
+    }
+
+    /// `--display` / `--output` / `--dim` の値として、`--` で始まるトークン (既知・未知を
+    /// 問わない) は受理しない。値を省略したまま次のオプションを書いた場合
+    /// (`--display --help` / `--display --unknown` 等) にそれを表示名 / サイズ / 不透明度
+    /// として飲み込んでしまうと、`--help` などの単独指定規約 (spec §5.2.1) や未知オプション
+    /// のエラー化を暗黙に破って成功扱いになってしまうため。負値 (`-0.1` 等) は単一の `-`
+    /// なのでこの対象に含めず、従来どおり値として受理したうえで範囲チェックに委ねる。
+    private static func looksLikeOptionToken(_ token: String) -> Bool {
+        token.hasPrefix("--")
     }
 
     /// `--output` の値 (`WxH`) をパースする。区切りは小文字 `x` のみ受け付ける。
