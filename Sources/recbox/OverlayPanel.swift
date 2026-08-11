@@ -58,6 +58,11 @@ final class OverlayPanel {
     /// では表示されないため、`orderFrontRegardless()` を使う。
     func show() {
         panel.orderFrontRegardless()
+        // 画面に出た後のウィンドウは対象ディスプレイの backing scale を確定して持つ。手で
+        // 生成した `CAShapeLayer` の `contentsScale` はこれに追随することを明示しておく。
+        // 既定の 1.0 のままだと Retina で暗幕のエッジが 1 ポイント幅にアンチエイリアスされ、
+        // crop 値が奇数のときに録画領域へ暗幕が 1px 混入しうるため (spec §9.2)。
+        maskLayer.contentsScale = panel.backingScaleFactor
     }
 
     /// パネルが実際に画面に出ているか。`.prohibited` から `.accessory` へのフォールバックが

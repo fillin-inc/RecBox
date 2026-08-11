@@ -334,8 +334,13 @@ case .success(let options):
                     outputHeight: requested.height,
                     for: display
                 )
-            } catch let error as GuideGeometry.SizeDoesNotFitError {
-                printError(error.errorDescription ?? String(describing: error))
+            } catch {
+                printError((error as? LocalizedError)?.errorDescription ?? "\(error)")
+                // spec §7.3 のエラー表示は 2 行構成で、1 行目のインデントに合わせて
+                // 代替ディスプレイの確認手段を案内する。
+                FileHandle.standardError.write(
+                    Data("       Run `recbox --list` to see available displays.\n".utf8)
+                )
                 exit(1)
             }
         } else {
@@ -356,7 +361,12 @@ case .success(let options):
             overlay.show()
         }
         installTerminationHandlers()
-        app.run()
+        // `overlay` は最適化ビルドでは最後の参照 (可視性判定) の直後に解放されうる。
+        // `NSPanel` の所有者がいなくなると run loop の途中でオーバーレイが消えるため、
+        // `app.run()` を抜けるまで寿命を明示的に延ばす。
+        withExtendedLifetime(overlay) {
+            app.run()
+        }
         exit(0)
     case .failure(let error):
         printError(error.errorDescription ?? String(describing: error))
