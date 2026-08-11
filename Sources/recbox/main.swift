@@ -210,6 +210,79 @@ private func formatScale(_ display: DisplayInfo) -> String {
     return x == y ? "\(x)x" : "\(x)x/\(y)x"
 }
 
+/// ポイント値を表示用に整形する (spec §5.3)。
+///
+/// 小数第 1 位まで丸め、整数になる場合は小数部を出さない。ポイント値は物理ピクセルを
+/// スケールで割った値なので、`scaleX != scaleY` のディスプレイなどでは整数にならない。
+private func formatPoints(_ value: CGFloat) -> String {
+    let rounded = (value * 10).rounded() / 10
+    if rounded == rounded.rounded() {
+        return String(Int(rounded.rounded()))
+    }
+    return String(format: "%.1f", rounded)
+}
+
+/// 通常起動時の Display / Guide / OBS Crop / Output を stdout に表示する (spec §5.3)。
+///
+/// OBS のクロップフィルタにそのまま入力できる Left / Top / Right / Bottom を必ず含める。
+/// 列の桁揃え・空白数は自動テストの対象外のため厳密には規定しない。
+private func printStartupSummary(
+    display: DisplayInfo,
+    size: GuideGeometry.Size,
+    crop: GuideGeometry.CropInsets
+) {
+    print(
+        "Display:  \(display.name)  \(display.pixelWidth)x\(display.pixelHeight) "
+            + "(scale \(formatScale(display)))"
+    )
+    print(
+        "Guide:    \(formatPoints(size.pointWidth))x\(formatPoints(size.pointHeight)) pt, centered"
+    )
+    print(
+        "OBS Crop  Left: \(crop.left)  Top: \(crop.top)  "
+            + "Right: \(crop.right)  Bottom: \(crop.bottom)"
+    )
+    print("Output:   \(size.pixelWidth)x\(size.pixelHeight)")
+    print("")
+    print("Ctrl-C to quit.")
+    // この後 run loop に入ったまま戻らないため、stdout がパイプ / ファイルへ
+    // リダイレクトされている場合 (`recbox > log.txt &` 等) はブロックバッファリングにより
+    // 終了時まで 1 文字も出力されない。crop 値は起動時に必ず見える必要があるため明示的に
+    // フラッシュする。
+    fflush(stdout)
+}
+
+/// SIGINT / SIGTERM を受ける `DispatchSourceSignal` の保持先 (spec §11)。
+///
+/// `DispatchSourceSignal` は解放されると停止するため、プロセス終了まで生存する場所に
+/// 保持する必要がある。
+private var terminationSignalSources: [DispatchSourceSignal] = []
+
+/// Ctrl-C (SIGINT) と SIGTERM を受けて `NSApp.terminate(nil)` を呼ぶ (spec §11)。
+///
+/// `signal(SIGINT, handler)` だけでは NSApp の run loop にイベントが届かないため、
+/// デフォルト動作を `SIG_IGN` で無効化したうえで `DispatchSourceSignal` で受け直す。
+/// プロセスが終了すればウィンドウも消えるため、オーバーレイが画面に取り残される事故は
+/// 起きない。
+@MainActor
+private func installTerminationHandlers() {
+    for signalNumber in [SIGINT, SIGTERM] {
+        signal(signalNumber, SIG_IGN)
+        let source = DispatchSource.makeSignalSource(signal: signalNumber, queue: .main)
+        source.setEventHandler {
+            // `queue: .main` で受けているため、この時点で必ずメインスレッド上にいる。
+            MainActor.assumeIsolated { NSApp.terminate(nil) }
+        }
+        source.resume()
+        terminationSignalSources.append(source)
+    }
+}
+
+/// エラーメッセージを stderr に 1 行で出力する (spec §5.2.1 / §7.3)。
+private func printError(_ message: String) {
+    FileHandle.standardError.write(Data("Error: \(message)\n".utf8))
+}
+
 /// `--list` の出力を stdout に表示する (spec §5.4)。列の桁揃え・空白数は自動テストの
 /// 対象外のため厳密には規定しない。
 private func printDisplayList(_ displays: [DisplayInfo], defaultDisplay: DisplayInfo) {
@@ -246,24 +319,51 @@ case .success(let options):
             printDisplayList(displays, defaultDisplay: defaultDisplay)
             exit(0)
         case .failure(let error):
-            let message = "Error: \(error.errorDescription ?? String(describing: error))\n"
-            FileHandle.standardError.write(Data(message.utf8))
+            printError(error.errorDescription ?? String(describing: error))
             exit(1)
         }
     }
     let displays = DisplayResolver.enumerateDisplays(from: NSScreen.screens)
     switch DisplayResolver.select(from: displays, displayArgument: options.display) {
-    case .success:
-        // TODO(#6): 選択したディスプレイを使ったオーバーレイ描画。
+    case .success(let display):
+        let size: GuideGeometry.Size
+        if let requested = options.outputSize {
+            do {
+                size = try GuideGeometry.explicitSize(
+                    outputWidth: requested.width,
+                    outputHeight: requested.height,
+                    for: display
+                )
+            } catch let error as GuideGeometry.SizeDoesNotFitError {
+                printError(error.errorDescription ?? String(describing: error))
+                exit(1)
+            }
+        } else {
+            size = GuideGeometry.autoSize(for: display)
+        }
+        let crop = GuideGeometry.cropInsets(for: size, on: display)
+        printStartupSummary(display: display, size: size, crop: crop)
+
+        let app = NSApplication.shared
+        // Dock にもメニューバーにも出さない (spec §9.3)。
+        app.setActivationPolicy(.prohibited)
+        let overlay = OverlayPanel(display: display, size: size, crop: crop, dim: options.dim)
+        overlay.show()
+        if !overlay.isVisible {
+            // `.prohibited` で表示できない環境向けのフォールバック (spec §9.3)。自前の
+            // ステータスアイテムを作らない限り `.accessory` でもメニューバーには出ない。
+            app.setActivationPolicy(.accessory)
+            overlay.show()
+        }
+        installTerminationHandlers()
+        app.run()
         exit(0)
     case .failure(let error):
-        let message = "Error: \(error.errorDescription ?? String(describing: error))\n"
-        FileHandle.standardError.write(Data(message.utf8))
+        printError(error.errorDescription ?? String(describing: error))
         exit(1)
     }
 
 case .failure(let error):
-    let message = "Error: \(error.errorDescription ?? String(describing: error))\n"
-    FileHandle.standardError.write(Data(message.utf8))
+    printError(error.errorDescription ?? String(describing: error))
     exit(1)
 }
