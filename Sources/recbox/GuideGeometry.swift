@@ -5,7 +5,7 @@ import Foundation
 ///
 /// `NSScreen` / `CGDisplay` から実際の値を組み立てる層 (#5) と、ここから先の
 /// サイズ / crop 値算出 (画面を必要としない純粋な計算) を分離するための境界。
-struct DisplayInfo {
+struct DisplayInfo: Equatable {
     /// 構成変更をまたいで対象ディスプレイを同定するための ID (spec §10)。
     let displayID: CGDirectDisplayID
     /// `--list` の番号 - 1。
