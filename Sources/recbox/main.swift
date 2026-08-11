@@ -251,8 +251,16 @@ case .success(let options):
             exit(1)
         }
     }
-    // TODO(#6): 選択したディスプレイを使ったオーバーレイ描画。
-    exit(0)
+    let displays = DisplayResolver.enumerateDisplays(from: NSScreen.screens)
+    switch DisplayResolver.select(from: displays, displayArgument: options.display) {
+    case .success:
+        // TODO(#6): 選択したディスプレイを使ったオーバーレイ描画。
+        exit(0)
+    case .failure(let error):
+        let message = "Error: \(error.errorDescription ?? String(describing: error))\n"
+        FileHandle.standardError.write(Data(message.utf8))
+        exit(1)
+    }
 
 case .failure(let error):
     let message = "Error: \(error.errorDescription ?? String(describing: error))\n"

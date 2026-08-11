@@ -98,7 +98,9 @@ enum DisplayResolver {
             return .success(best)
         }
 
-        if let number = Int(raw) {
+        // `Int(raw)` は `+1` のような符号付き文字列も受理するが、spec §6.2 の「数字のみ」
+        // は符号なしの数字だけを指すため、まず全文字が ASCII 数字であることを確認する。
+        if raw.allSatisfy({ $0.isASCII && $0.isNumber }), let number = Int(raw) {
             guard let match = displays.first(where: { $0.index == number - 1 }) else {
                 return .failure(.indexOutOfRange(raw, count: displays.count))
             }
