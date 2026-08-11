@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 
 /// コマンドライン引数のパースを担う名前空間 (spec §5.2.1)。
@@ -199,6 +200,35 @@ private let helpText = """
       --version               Show version and exit (format: `recbox 0.1.0`).
     """
 
+/// `scaleX` / `scaleY` を `--list` / 通常起動時の出力用に整形する (spec §5.3 / §5.4)。
+///
+/// 小数第 1 位まで表示する。丸めた結果 `scaleX` と `scaleY` が一致する場合は 1 つだけ、
+/// 一致しない場合は `2.0x/1.8x` の形式で両方を表示する。
+private func formatScale(_ display: DisplayInfo) -> String {
+    let x = String(format: "%.1f", display.scaleX)
+    let y = String(format: "%.1f", display.scaleY)
+    return x == y ? "\(x)x" : "\(x)x/\(y)x"
+}
+
+/// `--list` の出力を stdout に表示する (spec §5.4)。列の桁揃え・空白数は自動テストの
+/// 対象外のため厳密には規定しない。
+private func printDisplayList(_ displays: [DisplayInfo], defaultDisplay: DisplayInfo) {
+    let nameWidth = displays.map(\.name.count).max() ?? 0
+    for display in displays {
+        let number = display.index + 1
+        let name = display.name.padding(toLength: nameWidth, withPad: " ", startingAt: 0)
+        let pointWidth = Int(display.frame.width.rounded())
+        let pointHeight = Int(display.frame.height.rounded())
+        var line =
+            "\(number). \(name)   \(display.pixelWidth)x\(display.pixelHeight)"
+            + "  (\(pointWidth)x\(pointHeight) pt @\(formatScale(display)))"
+        if display.displayID == defaultDisplay.displayID {
+            line += "  [default]"
+        }
+        print(line)
+    }
+}
+
 switch ArgumentParser.parse(Array(CommandLine.arguments.dropFirst())) {
 case .success(let options):
     if options.showHelp {
@@ -210,11 +240,18 @@ case .success(let options):
         exit(0)
     }
     if options.showList {
-        // TODO(#5): 接続中のディスプレイを一覧表示する。#4 では `--list` が指定された
-        // ことの判定のみがスコープ。
-        exit(0)
+        let displays = DisplayResolver.enumerateDisplays(from: NSScreen.screens)
+        switch DisplayResolver.select(from: displays, displayArgument: nil) {
+        case .success(let defaultDisplay):
+            printDisplayList(displays, defaultDisplay: defaultDisplay)
+            exit(0)
+        case .failure(let error):
+            let message = "Error: \(error.errorDescription ?? String(describing: error))\n"
+            FileHandle.standardError.write(Data(message.utf8))
+            exit(1)
+        }
     }
-    // TODO(#5, #6): ディスプレイ解決とオーバーレイ描画。#4 はここまでがスコープ。
+    // TODO(#6): 選択したディスプレイを使ったオーバーレイ描画。
     exit(0)
 
 case .failure(let error):
