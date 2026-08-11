@@ -74,9 +74,35 @@ enum GuideGeometry {
     /// 丸めは `floor` (切り捨て) を使う。`round` は切り上げ方向に振れるため、
     /// `rawW` / `rawH` が奇数のとき算出値が画面をはみ出しうる。auto は定義上必ず
     /// 画面に収まらなければならない。
+    ///
+    /// `rawW` / `rawH` は `min(pxW, pxH * 16 / 9)` の分岐によって一方が整数、
+    /// もう一方が非整数の比になる。非整数側を先に Int 除算で丸めてから他方を
+    /// 再計算すると (`rawH = rawW * 9 / 16` を Int 丸め後の `rawW` から求める等)
+    /// 二重に切り捨てが効いて `floor` 1 回分より値が小さくなることがある
+    /// (例: 3000x1000 で `rawW` を先に 1777 に丸めてから `rawH` を求めると 998 になり、
+    /// 本来の 1000 より小さくなる)。分岐ごとに整数のまま確定する側と、
+    /// 非負数の Int 除算が `floor` と等価であることを利用して安全に丸められる側を
+    /// 分けて計算することで、この二重丸めを避ける。
     static func autoSize(for display: DisplayInfo) -> Size {
-        let rawW = min(display.pixelWidth, display.pixelHeight * 16 / 9)
-        let rawH = rawW * 9 / 16
+        let pxW = display.pixelWidth
+        let pxH = display.pixelHeight
+
+        // `pxW <= pxH * 16 / 9` を割り算を使わずに判定する (クロス乗算)。
+        let isWidthConstrained = pxW * 9 <= pxH * 16
+
+        let rawW: Int
+        let rawH: Int
+        if isWidthConstrained {
+            // 幅基準: rawW = pxW (整数のまま確定)。rawH = pxW * 9 / 16 は非負数の
+            // Int 除算が floor と等価なので、そのまま丸めてよい。
+            rawW = pxW
+            rawH = pxW * 9 / 16
+        } else {
+            // 高さ基準: rawH = pxH (整数のまま確定)。rawW = pxH * 16 / 9 も同様に
+            // floor と等価な Int 除算で安全に丸められる。
+            rawW = pxH * 16 / 9
+            rawH = pxH
+        }
 
         // pixelWidth / pixelHeight は非負なので、Int の除算は floor と等価。
         let outW = (rawW / 2) * 2

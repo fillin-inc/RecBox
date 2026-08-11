@@ -81,6 +81,26 @@ struct GuideGeometryAutoSizeTests {
         #expect(size.pixelHeight == 606)
     }
 
+    @Test("高さ基準かつ端数が生じる解像度: 3000x1000 → 1776x1000 (二重丸め回帰)")
+    func heightConstrainedWithFraction() {
+        // pxH * 16 / 9 = 1777.77... のため、rawW を先に Int 丸め (1777) してから
+        // rawH = rawW * 9 / 16 を計算すると 998 になってしまう回帰を防ぐ。
+        // 正しくは高さ基準の分岐で rawH = pxH (= 1000) が厳密に成り立つ。
+        let display = DisplayInfo(
+            displayID: 6,
+            index: 0,
+            name: "Fractional",
+            frame: CGRect(x: 0, y: 0, width: 3000, height: 1000),
+            pixelWidth: 3000,
+            pixelHeight: 1000
+        )
+
+        let size = GuideGeometry.autoSize(for: display)
+
+        #expect(size.pixelWidth == 1776)
+        #expect(size.pixelHeight == 1000)
+    }
+
     @Test(
         "算出結果は常に画面に収まり、幅高さとも偶数になる (奇数物理ピクセルを含む)",
         arguments: [
