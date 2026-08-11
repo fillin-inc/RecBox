@@ -263,6 +263,12 @@ struct ArgumentParserMiscErrorTests {
         let result = ArgumentParser.parse(["--display", "-h"])
         #expect(result == .failure(.missingValue(option: "--display")))
     }
+
+    @Test("--display に空文字を渡すとエラーになる")
+    func displayEmptyValueIsRejected() {
+        let result = ArgumentParser.parse(["--display", ""])
+        #expect(result == .failure(.missingValue(option: "--display")))
+    }
 }
 
 @Suite("ArgumentParser.parse: --help / --list / --version の単独指定 (spec §5.2.1)")
