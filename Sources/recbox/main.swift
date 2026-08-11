@@ -92,8 +92,10 @@ enum ArgumentParser {
             case "--display":
                 guard !seenExclusive else { return .failure(.exclusiveOptionMustBeAlone(token)) }
                 guard !seenDisplay else { return .failure(.duplicateOption(token)) }
-                guard index + 1 < arguments.count, !looksLikeOptionToken(arguments[index + 1])
-                else {
+                // ディスプレイ名 / 番号は負値も短縮形も取りえないため、単一の `-` から
+                // 始まる値もすべて拒否する (`--output` / `--dim` は負値の範囲チェックに
+                // 委ねる必要があるため `--` (2 文字) のみを拒否する非対称な扱いになる)。
+                guard index + 1 < arguments.count, !arguments[index + 1].hasPrefix("-") else {
                     return .failure(.missingValue(option: token))
                 }
                 options.display = arguments[index + 1]
