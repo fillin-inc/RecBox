@@ -4,4 +4,4 @@
 /// リリース時は `.github/workflows/release.yml` が `v<recboxVersion>` とタグ名の一致を
 /// ビルド前に検証するため、書式 (`^\d+\.\d+\.\d+$`) を崩さないこと。
 /// 同 workflow は `^let recboxVersion = "..."` を sed で読み取るので、この宣言行の形も変えない。
-let recboxVersion = "0.1.0"
+let recboxVersion = "0.2.0"
