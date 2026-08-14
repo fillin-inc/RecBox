@@ -13,6 +13,42 @@ enum ArgumentParser {
         let height: Int
     }
 
+    /// `--output` に名前で指定できる解像度 (spec §5.2.2)。
+    struct OutputPreset: Equatable {
+        /// `--help` / エラーメッセージに出す表記。照合時は小文字化して比較する。
+        let name: String
+        let size: OutputSize
+    }
+
+    /// `--output` のプリセット表 (spec §5.2.2)。
+    ///
+    /// 通称名と数値名を必ず対で持つ。`HD` を 1920x1080 のつもりで使う用法が世間にあるため、
+    /// 迷った利用者が曖昧さのない側 (`720p` / `1080p`) を選べる逃げ道を常に残す。
+    ///
+    /// `2K` は意図的に持たない。DCI 2K (2048x1080) と 2560x1440 のどちらを指すか用法が
+    /// 割れており、「判断に迷う入力はすべてエラー」という spec §5.2.1 の方針に反するため。
+    /// 同じ理由で `4K` は UHD (3840x2160) に固定し、DCI 4K (4096x2160) は `WxH` 直書きに委ねる。
+    ///
+    /// 辞書ではなく配列で持つのは、`--help` とエラーメッセージに出す並び順を仕様どおりに
+    /// 固定するため (辞書は順序を保証しない)。要素数が 2 桁の表では線形探索で十分速い。
+    static let outputPresets: [OutputPreset] = [
+        OutputPreset(name: "HD", size: OutputSize(width: 1280, height: 720)),
+        OutputPreset(name: "FHD", size: OutputSize(width: 1920, height: 1080)),
+        OutputPreset(name: "QHD", size: OutputSize(width: 2560, height: 1440)),
+        OutputPreset(name: "4K", size: OutputSize(width: 3840, height: 2160)),
+        OutputPreset(name: "8K", size: OutputSize(width: 7680, height: 4320)),
+        OutputPreset(name: "720p", size: OutputSize(width: 1280, height: 720)),
+        OutputPreset(name: "1080p", size: OutputSize(width: 1920, height: 1080)),
+        OutputPreset(name: "1440p", size: OutputSize(width: 2560, height: 1440)),
+        OutputPreset(name: "2160p", size: OutputSize(width: 3840, height: 2160)),
+        OutputPreset(name: "4320p", size: OutputSize(width: 7680, height: 4320)),
+    ]
+
+    /// プリセット名を `--help` / エラーメッセージ用にカンマ区切りで並べる (spec §5.2.2)。
+    static var outputPresetNames: String {
+        outputPresets.map(\.name).joined(separator: ", ")
+    }
+
     /// パースに成功したときのオプション値。
     struct Options: Equatable {
         var display: String?
@@ -44,7 +80,9 @@ enum ArgumentParser {
             case .duplicateOption(let option):
                 return "\(option) specified more than once"
             case .invalidOutputFormat(let raw):
-                return "--output must be in WxH format with a lowercase x: \(raw)"
+                return
+                    "--output must be WxH (e.g. 1920x1080) or a preset "
+                    + "(\(ArgumentParser.outputPresetNames)): \(raw)"
             case .invalidOutputValue(let raw):
                 return "--output width and height must be integers: \(raw)"
             case .invalidOutputDimension(let raw):
@@ -164,8 +202,17 @@ enum ArgumentParser {
         token.hasPrefix("--")
     }
 
-    /// `--output` の値 (`WxH`) をパースする。区切りは小文字 `x` のみ受け付ける。
+    /// `--output` の値をパースする (spec §5.2.2 → §5.2.1)。
+    ///
+    /// プリセット名 → `WxH` の順に解決する。プリセット名に `x` を含むものは無く、`WxH` 形式は
+    /// プリセット名のいずれとも一致しないため、この順序で取り違えは起きない。プリセット名の
+    /// 照合だけは大文字小文字を無視する (`WxH` の区切りを小文字 `x` に限る規約は据え置く)。
     private static func parseOutputValue(_ raw: String) -> Result<OutputSize, ParsingError> {
+        let normalized = raw.lowercased()
+        if let preset = outputPresets.first(where: { $0.name.lowercased() == normalized }) {
+            return .success(preset.size)
+        }
+
         let parts = raw.split(separator: "x", omittingEmptySubsequences: false)
         guard parts.count == 2, !parts[0].isEmpty, !parts[1].isEmpty else {
             return .failure(.invalidOutputFormat(raw))
@@ -184,7 +231,7 @@ enum ArgumentParser {
 /// `--help` (spec §5.1 / §5.2) の本文。
 private let helpText = """
     Usage:
-      recbox [--display <name|index>] [--output <WxH>] [--dim <0.0-1.0>]
+      recbox [--display <name|index>] [--output <WxH|preset>] [--dim <0.0-1.0>]
       recbox --list
       recbox --help
       recbox --version
@@ -192,7 +239,11 @@ private let helpText = """
     Options:
       --display <name|index>  Target display: partial name match (case-insensitive)
                                or the number shown by --list. Default: automatic selection.
-      --output <WxH>          Physical pixel size of the recording area, e.g. 1920x1080.
+      --output <WxH|preset>   Physical pixel size of the recording area, e.g. 1920x1080.
+                               Presets (case-insensitive):
+                                 HD / 720p    1280x720     QHD / 1440p  2560x1440
+                                 FHD / 1080p  1920x1080    4K / 2160p   3840x2160
+                                 8K / 4320p   7680x4320
                                Default: auto (largest 16:9 that fits the display).
       --dim <0.0-1.0>         Opacity of the mask outside the recording area. Default: 0.5.
       --list                  List connected displays and exit.

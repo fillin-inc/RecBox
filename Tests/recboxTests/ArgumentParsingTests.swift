@@ -151,6 +151,95 @@ struct ArgumentParserOutputTests {
     }
 }
 
+@Suite("ArgumentParser.parse: --output のプリセット名 (spec §5.2.2)")
+struct ArgumentParserOutputPresetTests {
+    @Test(
+        "各プリセットは仕様の解像度に解決される",
+        arguments: [
+            ("HD", 1280, 720),
+            ("FHD", 1920, 1080),
+            ("QHD", 2560, 1440),
+            ("4K", 3840, 2160),
+            ("8K", 7680, 4320),
+            ("720p", 1280, 720),
+            ("1080p", 1920, 1080),
+            ("1440p", 2560, 1440),
+            ("2160p", 3840, 2160),
+            ("4320p", 7680, 4320),
+        ]
+    )
+    func presetResolvesToSpecifiedSize(name: String, width: Int, height: Int) {
+        let result = ArgumentParser.parse(["--output", name])
+        var expected = ArgumentParser.Options()
+        expected.outputSize = ArgumentParser.OutputSize(width: width, height: height)
+        #expect(result == .success(expected))
+    }
+
+    @Test(
+        "プリセット名は大文字小文字を無視する",
+        arguments: ["4K", "4k", "FHD", "fhd", "Fhd", "1080P", "1080p"]
+    )
+    func presetIsCaseInsensitive(name: String) {
+        let result = ArgumentParser.parse(["--output", name])
+        // 大文字小文字だけが違う入力は、正規表記と同じサイズに解決されなければならない。
+        let canonical = ArgumentParser.outputPresets.first {
+            $0.name.lowercased() == name.lowercased()
+        }
+        #expect(canonical != nil)
+        var expected = ArgumentParser.Options()
+        expected.outputSize = canonical?.size
+        #expect(result == .success(expected))
+    }
+
+    @Test("プリセット名と WxH 直書きは完全に同じ結果になる")
+    func presetIsEquivalentToExplicitSize() {
+        #expect(
+            ArgumentParser.parse(["--output", "4K"])
+                == ArgumentParser.parse(["--output", "3840x2160"])
+        )
+    }
+
+    @Test(
+        "表にない名前はエラーになる (2K は用法が割れるため意図的に持たない)",
+        arguments: ["2K", "5K", "VGA", "4KK", "1080i"]
+    )
+    func unknownPresetIsRejected(name: String) {
+        let result = ArgumentParser.parse(["--output", name])
+        #expect(result == .failure(.invalidOutputFormat(name)))
+    }
+
+    @Test("未知の名前のエラーメッセージは既知のプリセット名を列挙する")
+    func unknownPresetErrorListsKnownPresets() {
+        let message = ArgumentParser.ParsingError.invalidOutputFormat("2K").errorDescription
+        for preset in ArgumentParser.outputPresets {
+            #expect(message?.contains(preset.name) == true)
+        }
+    }
+
+    @Test("すべてのプリセットは 2 以上の偶数である (spec §5.2.1 の偶数要件)")
+    func allPresetsAreEvenAndPositive() {
+        for preset in ArgumentParser.outputPresets {
+            #expect(preset.size.width >= 2)
+            #expect(preset.size.height >= 2)
+            #expect(preset.size.width.isMultiple(of: 2))
+            #expect(preset.size.height.isMultiple(of: 2))
+        }
+    }
+
+    @Test("プリセット名は小文字化しても一意である (大文字小文字無視の照合が曖昧にならない)")
+    func presetNamesAreUniqueWhenLowercased() {
+        let names = ArgumentParser.outputPresets.map { $0.name.lowercased() }
+        #expect(names.count == Set(names).count)
+    }
+
+    @Test("プリセット名に x は含まれない (WxH パースと取り違えない)")
+    func presetNamesDoNotContainSeparator() {
+        for preset in ArgumentParser.outputPresets {
+            #expect(!preset.name.lowercased().contains("x"))
+        }
+    }
+}
+
 @Suite("ArgumentParser.parse: --dim の規約 (spec §5.2.1)")
 struct ArgumentParserDimTests {
     @Test("nan はエラーになる (NaN は範囲比較をすり抜けない)")
