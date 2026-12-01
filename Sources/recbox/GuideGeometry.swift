@@ -49,7 +49,7 @@ enum GuideGeometry {
         let bottom: Int
     }
 
-    /// 指定サイズが対象ディスプレイに収まらなかったときのエラー (spec §7.3)。
+    /// 指定サイズが対象ディスプレイに収まらなかったときのエラー (spec §7.2)。
     struct SizeDoesNotFitError: Error, Equatable, LocalizedError {
         let displayName: String
         let requestedWidth: Int
@@ -64,7 +64,7 @@ enum GuideGeometry {
         }
     }
 
-    /// 出力サイズを指定したときのガイドサイズを算出する (spec §7.3)。
+    /// 出力サイズを指定したときのガイドサイズを算出する (spec §7.2)。
     ///
     /// 収まるかどうかは物理ピクセルで判定する (`outW <= pxW && outH <= pxH`)。
     /// 収まらない場合は `SizeDoesNotFitError` を投げる。エラーに含める最大サイズは、

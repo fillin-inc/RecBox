@@ -25,7 +25,7 @@ struct GuideGeometryExplicitSizeTests {
         #expect(size.pointHeight == 540)
     }
 
-    @Test("画面を超えるとエラーになり、最大サイズを含む (spec §7.3 の例)")
+    @Test("画面を超えるとエラーになり、最大サイズを含む (spec §7.2 の例)")
     func doesNotFit() {
         let display = DisplayInfo(
             displayID: 1,
