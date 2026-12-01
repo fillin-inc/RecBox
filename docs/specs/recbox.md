@@ -6,7 +6,7 @@ macOS のディスプレイ上に、物理ピクセル換算で指定サイズ (
 
 OBS ではディスプレイ全体をキャプチャし、本アプリが示す領域だけをクロップして録画する。本アプリ自身は録画を行わない。
 
-由来: `dotfiles` の `.hammerspoon/recording_guide.lua` (Lua 401 行) から録画機能を除いて CLI `recbox` (v0.2.0 まで) として再実装し、さらにメニューバーアプリへ作り替えたもの。
+由来: 個人用の Hammerspoon スクリプトから録画機能を除いて CLI `recbox` (v0.2.0 まで) として再実装し、さらにメニューバーアプリへ作り替えたもの。
 
 ### 1.1 アプリ化の背景
 
@@ -701,7 +701,6 @@ CLI 版から次を削除する。
 - **リポジトリ** — アプリ名 (`RecBox`) と揃えて `fillin-inc/RecBox` に改名した (旧名 `fillin-inc/recbox` への URL は GitHub がリダイレクトする)。SwiftPM の target 名と仕様書のファイル名は `recbox` のまま変えない
 - **CLI 版の扱い** — v0.2.0 以前の Release (CLI の tar.gz) は削除せずに残す。アプリ版の最初の Release 以降、CLI は提供しない。README の入手手順をアプリ版に置き換える
 - **既存 `fillin/recording-guide-app`** — 一旦そのまま残す。`RecBox.app` が安定したら削除する。同じくメニューバー型だが、Xcode プロジェクト / `UserDefaults` 永続化を前提としており、本仕様とは方針が異なるため、そちらの spec は参照しない
-- **`dotfiles` 側の後始末** — `RecBox.app` 完成後に `.hammerspoon/recording_guide.lua` を削除し、`init.lua:158` の `require("recording_guide")` を除去する。手順は `dotfiles/docs/plans/add-recording-guide.md:236-237` にある
 - **`AGENTS.md` の更新** — リポジトリ概要・技術スタック・成果物の記述 (「CLI ツール」「常駐しない」「`.app` バンドルなし」) と、本仕様への節番号の参照 (「13.2 自動テストの方針」→ §14.3、「15. 手動テスト項目」→ §17) を本仕様に合わせて更新する
 - **対応 OS の下限** — macOS 26.0。自分と社内でしか使わないため、OS バージョン分岐を持たない
 
