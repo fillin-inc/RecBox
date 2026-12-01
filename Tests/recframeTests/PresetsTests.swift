@@ -1,6 +1,6 @@
 import Testing
 
-@testable import recbox
+@testable import recframe
 
 @Suite("Presets: 出力プリセット表")
 struct OutputPresetsTests {

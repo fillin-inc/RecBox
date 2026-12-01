@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>com.fillin-inc.RecBox</string>
+	<string>com.fillin-inc.RecFrame</string>
 	<key>CFBundleName</key>
-	<string>RecBox</string>
+	<string>RecFrame</string>
 	<key>CFBundleDisplayName</key>
-	<string>RecBox</string>
+	<string>RecFrame</string>
 	<key>CFBundleExecutable</key>
-	<string>RecBox</string>
+	<string>RecFrame</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundlePackageType</key>

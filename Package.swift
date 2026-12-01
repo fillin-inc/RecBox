@@ -2,10 +2,10 @@
 import PackageDescription
 
 let package = Package(
-    name: "recbox",
+    name: "recframe",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "recbox", path: "Sources/recbox"),
-        .testTarget(name: "recboxTests", dependencies: ["recbox"], path: "Tests/recboxTests"),
+        .executableTarget(name: "recframe", path: "Sources/recframe"),
+        .testTarget(name: "recframeTests", dependencies: ["recframe"], path: "Tests/recframeTests"),
     ]
 )

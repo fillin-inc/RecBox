@@ -1,8 +1,8 @@
 <p align="center">
-  <img src="packaging/AppIcon.png" width="128" height="128" alt="RecBox のアイコン">
+  <img src="packaging/AppIcon.png" width="128" height="128" alt="RecFrame のアイコン">
 </p>
 
-# RecBox
+# RecFrame
 
 OBS で画面の一部だけを録画するときに、録画される範囲を画面上に示すメニューバーアプリです。範囲の外側を暗くするので、どこまでが映るかを見ながら操作できます。
 
@@ -10,7 +10,7 @@ OBS で画面の一部だけを録画するときに、録画される範囲を�
   <img src="docs/images/overview.gif" width="800" alt="メニューから「録画範囲を表示」を選ぶと、画面中央の録画範囲の外側が暗くなる様子">
 </p>
 
-RecBox 自身は録画しません。OBS ではディスプレイ全体をキャプチャし、RecBox が示す範囲だけを切り出して録画します。切り出すための値(クロップ値)は、RecBox のメニューからコピーできます。
+RecFrame 自身は録画しません。OBS ではディスプレイ全体をキャプチャし、RecFrame が示す範囲だけを切り出して録画します。切り出すための値(クロップ値)は、RecFrame のメニューからコピーできます。
 
 ## なぜ作ったか
 
@@ -18,7 +18,7 @@ MacBook Pro に 4K の外付けディスプレイをつないで、メインの�
 
 最初は、フォントサイズを大きくするなどして対応していましたが、運用が安定しませんでした。
 
-そこで、メイン画面の中に FHD などのサイズで配信する範囲を表示し、OBS でその範囲だけを切り出す方法にしました。RecBox は、その範囲を画面上に示し、OBS に入力する値を用意するためのアプリです。
+そこで、メイン画面の中に FHD などのサイズで配信する範囲を表示し、OBS でその範囲だけを切り出す方法にしました。RecFrame は、その範囲を画面上に示し、OBS に入力する値を用意するためのアプリです。
 
 ## 特徴
 
@@ -35,15 +35,15 @@ MacBook Pro に 4K の外付けディスプレイをつないで、メインの�
 
 ## インストール
 
-1. [Releases](https://github.com/fillin-inc/RecBox/releases/latest) から `RecBox-<バージョン>-macos-arm64.zip` をダウンロードします。
-2. zip を開いて、`RecBox.app` を「アプリケーション」フォルダに移します。
-3. `RecBox.app` を開きます。
+1. [Releases](https://github.com/fillin-inc/RecFrame/releases/latest) から `RecFrame-<バージョン>-macos-arm64.zip` をダウンロードします。
+2. zip を開いて、`RecFrame.app` を「アプリケーション」フォルダに移します。
+3. `RecFrame.app` を開きます。
 
-RecBox は Apple の公証(notarization)を受けていません。そのため、ブラウザでダウンロードした場合は、最初に開いたときに macOS に止められます。次の手順で許可してください。
+RecFrame は Apple の公証(notarization)を受けていません。そのため、ブラウザでダウンロードした場合は、最初に開いたときに macOS に止められます。次の手順で許可してください。
 
 1. 「開けません」という表示が出たら、いったん閉じます。
 2. 「システム設定」→「プライバシーとセキュリティ」を開きます。
-3. 下の方にある RecBox についての項目で、「このまま開く」を押します。
+3. 下の方にある RecFrame についての項目で、「このまま開く」を押します。
 
 「このまま開く」は、一度止められた後にしか表示されません。
 
@@ -53,30 +53,30 @@ RecBox は Apple の公証(notarization)を受けていません。そのため�
 
 ```sh
 dir=$(mktemp -d)
-gh release download --repo fillin-inc/RecBox --pattern 'RecBox-*-macos-arm64.zip' --dir "$dir"
-ditto -x -k "$dir"/RecBox-*-macos-arm64.zip /Applications
+gh release download --repo fillin-inc/RecFrame --pattern 'RecFrame-*-macos-arm64.zip' --dir "$dir"
+ditto -x -k "$dir"/RecFrame-*-macos-arm64.zip /Applications
 rm -rf "$dir"
 ```
 
 Release には、zip の SHA-256 を書いた `.sha256` ファイルも添付しています。
 
 ```sh
-gh release download --repo fillin-inc/RecBox --pattern 'RecBox-*-macos-arm64.zip*' --dir .
-shasum -a 256 -c RecBox-*-macos-arm64.zip.sha256
+gh release download --repo fillin-inc/RecFrame --pattern 'RecFrame-*-macos-arm64.zip*' --dir .
+shasum -a 256 -c RecFrame-*-macos-arm64.zip.sha256
 ```
 
 ## 使い方
 
 <p align="center">
-  <img src="docs/images/menu.png" width="269" alt="RecBox のメニュー。録画範囲の表示、ディスプレイ・出力サイズ・背景の暗さの設定、OBS クロップ値とコピーボタンが並ぶ">
+  <img src="docs/images/menu.png" width="275" alt="RecFrame のメニュー。録画範囲の表示、ディスプレイ・出力サイズ・背景の暗さの設定、OBS クロップ値とコピーボタンが並ぶ">
 </p>
 
-1. RecBox を起動すると、メニューバーにアイコンが出ます。この時点では、録画範囲はまだ表示されません。
+1. RecFrame を起動すると、メニューバーにアイコンが出ます。この時点では、録画範囲はまだ表示されません。
 2. アイコンをクリックしてメニューを開き、ディスプレイ・出力サイズ・背景の暗さを選びます。既定のままでもかまいません。
 3. 「録画範囲を表示」を選ぶと、録画範囲の外側が暗くなります。
 4. メニューの「OBS クロップ値」を OBS に入力します(次の「OBS の設定」を参照)。
 5. 録画が終わったら、「録画範囲を隠す」で表示を消せます。アプリは起動したままなので、もう一度「録画範囲を表示」を選べば同じ設定で表示されます。
-6. 「RecBox を終了」(⌘Q)で終了します。
+6. 「RecFrame を終了」(⌘Q)で終了します。
 
 | メニュー | 選べるもの | 既定 |
 |---|---|---|
@@ -92,24 +92,24 @@ shasum -a 256 -c RecBox-*-macos-arm64.zip.sha256
 
 ## OBS の設定
 
-1. 「設定」→「映像」で、基本(キャンバス)解像度と出力(スケーリング)解像度を、RecBox で選んだ出力サイズと同じにします。
-2. ソースに「macOS スクリーンキャプチャ」を追加し、方式を「ディスプレイキャプチャ」、対象を RecBox で選んだディスプレイにします。
-3. ソースを右クリック →「フィルタ」→「クロップ/パッド」を追加し、RecBox のメニューからコピーした左・上・右・下の値を入力します。
-4. RecBox で「録画範囲を表示」し、OBS のプレビューが画面上の録画範囲と一致することを確かめます。
+1. 「設定」→「映像」で、基本(キャンバス)解像度と出力(スケーリング)解像度を、RecFrame で選んだ出力サイズと同じにします。
+2. ソースに「macOS スクリーンキャプチャ」を追加し、方式を「ディスプレイキャプチャ」、対象を RecFrame で選んだディスプレイにします。
+3. ソースを右クリック →「フィルタ」→「クロップ/パッド」を追加し、RecFrame のメニューからコピーした左・上・右・下の値を入力します。
+4. RecFrame で「録画範囲を表示」し、OBS のプレビューが画面上の録画範囲と一致することを確かめます。
 
 ## 更新・アンインストール
 
 更新するときは、次の順で入れ替えてください。上書きすると古いファイルが残り、アプリの署名と合わなくなることがあります。
 
-1. メニューの「RecBox を終了」で RecBox を終了します。
-2. 「アプリケーション」フォルダの `RecBox.app` を削除します。
+1. メニューの「RecFrame を終了」で RecFrame を終了します。
+2. 「アプリケーション」フォルダの `RecFrame.app` を削除します。
 3. 新しい版を「インストール」の手順で入れます。
 
-アンインストールは、1 と 2 だけで完了します。RecBox は設定ファイルなどを残しません。
+アンインストールは、1 と 2 だけで完了します。RecFrame は設定ファイルなどを残しません。
 
 ## 既知の制限
 
-- メニューバーの項目が多い場合やノッチのある Mac では、アイコンが隠れることがあります。そのときはメニューを開けないので、アクティビティモニタなどで RecBox を終了してください。
+- メニューバーの項目が多い場合やノッチのある Mac では、アイコンが隠れることがあります。そのときはメニューを開けないので、アクティビティモニタなどで RecFrame を終了してください。
 - 録画範囲は画面の中央に固定で、位置は動かせません。
 - 録画範囲を表示できるのは、一度に 1 つのディスプレイだけです。
 - 「コピー」ボタンはキーボードでは選べません。マウスかトラックパッドで押してください。
@@ -121,10 +121,10 @@ Xcode は不要で、Command Line Tools だけでビルドできます。
 ```sh
 swift build                    # ビルド
 swift test                     # テスト
-scripts/build-app.sh           # .build/RecBox.app を組み立てる
+scripts/build-app.sh           # .build/RecFrame.app を組み立てる
 ```
 
-lint、アイコンの作り方、リリースの手順は [`docs/development.md`](docs/development.md) にまとめています。設計の詳細は [`docs/specs/recbox.md`](docs/specs/recbox.md)、変更履歴は [`CHANGELOG.md`](CHANGELOG.md) を見てください。
+lint、アイコンの作り方、リリースの手順は [`docs/development.md`](docs/development.md) にまとめています。設計の詳細は [`docs/specs/recframe.md`](docs/specs/recframe.md)、変更履歴は [`CHANGELOG.md`](CHANGELOG.md) を見てください。
 
 ## ライセンス
 

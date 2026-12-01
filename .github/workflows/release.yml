@@ -26,9 +26,9 @@ jobs:
 
       - name: Version.swift とタグの一致を確認
         run: |
-          version=$(sed -n 's/^let recboxVersion *= *"\([^"]*\)".*/\1/p' Sources/recbox/Version.swift)
+          version=$(sed -n 's/^let recframeVersion *= *"\([^"]*\)".*/\1/p' Sources/recframe/Version.swift)
           if [ -z "$version" ]; then
-            echo "::error::Sources/recbox/Version.swift から recboxVersion を読み取れませんでした。定義の書式を確認してください。"
+            echo "::error::Sources/recframe/Version.swift から recframeVersion を読み取れませんでした。定義の書式を確認してください。"
             exit 1
           fi
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -45,9 +45,9 @@ jobs:
       - name: アーカイブを作成
         run: |
           # runner は Apple Silicon のため arm64 単一アーキテクチャになる (spec §21)。
-          name="RecBox-${GITHUB_REF_NAME}-macos-arm64"
+          name="RecFrame-${GITHUB_REF_NAME}-macos-arm64"
           # zip コマンドではバンドルの拡張属性や署名が壊れることがあるため ditto を使う。
-          ditto -c -k --keepParent .build/RecBox.app "${name}.zip"
+          ditto -c -k --keepParent .build/RecFrame.app "${name}.zip"
           shasum -a 256 "${name}.zip" > "${name}.zip.sha256"
           echo "ASSET=${name}.zip" >> "$GITHUB_ENV"
 
@@ -55,7 +55,7 @@ jobs:
         run: |
           verify_dir=$(mktemp -d)
           ditto -x -k "$ASSET" "$verify_dir"
-          codesign --verify --strict --verbose=2 "$verify_dir/RecBox.app"
+          codesign --verify --strict --verbose=2 "$verify_dir/RecFrame.app"
 
       - name: Release を作成
         env:

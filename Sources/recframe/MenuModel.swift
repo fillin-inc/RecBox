@@ -71,7 +71,7 @@ enum MenuModel {
         items.append(.separator)
         items.append(contentsOf: valueItems(for: state))
         items.append(.separator)
-        items.append(MenuItemDescriptor(title: "RecBox を終了", action: .quit))
+        items.append(MenuItemDescriptor(title: "RecFrame を終了", action: .quit))
         return items
     }
 
@@ -84,7 +84,7 @@ enum MenuModel {
     // MARK: - 部品
 
     private static func versionItem() -> MenuItemDescriptor {
-        MenuItemDescriptor(title: "RecBox \(recboxVersion)", isEnabled: false)
+        MenuItemDescriptor(title: "RecFrame \(recframeVersion)", isEnabled: false)
     }
 
     private static func noticeItem(_ notice: Notice) -> MenuItemDescriptor {

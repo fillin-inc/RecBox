@@ -1,5 +1,5 @@
 #!/usr/bin/env swift
-// RecBox.app の元の画像 packaging/AppIcon.png (1024x1024) を描く (docs/specs/recbox.md §14.2)。
+// RecFrame.app の元の画像 packaging/AppIcon.png (1024x1024) を描く (docs/specs/recframe.md §14.2)。
 //
 // 使い方: swift scripts/make-icon.swift [出力先]
 //   出力先を省略すると packaging/AppIcon.png に書き出す (リポジトリのルートから実行する)。

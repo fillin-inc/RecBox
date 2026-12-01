@@ -1,12 +1,12 @@
-# RecBox 実装仕様
+# RecFrame 実装仕様
 
 ## 1. 目的
 
-macOS のディスプレイ上に、物理ピクセル換算で指定サイズ (既定は FHD) の録画領域を可視化するメニューバーアプリ `RecBox.app`。
+macOS のディスプレイ上に、物理ピクセル換算で指定サイズ (既定は FHD) の録画領域を可視化するメニューバーアプリ `RecFrame.app`。
 
 OBS ではディスプレイ全体をキャプチャし、本アプリが示す領域だけをクロップして録画する。本アプリ自身は録画を行わない。
 
-由来: 個人用の Hammerspoon スクリプトから録画機能を除いて CLI `recbox` (v0.2.0 まで) として再実装し、さらにメニューバーアプリへ作り替えたもの。
+由来: 個人用の Hammerspoon スクリプトから録画機能を除いて CLI `recbox` (v0.2.0 まで) として再実装し、さらにメニューバーアプリへ作り替えたもの。メニューバーアプリ版 (v1.0.0) で、他社の登録商標「RECBOX」と名前が重なるのを避けて `RecFrame` に改名した。
 
 ### 1.1 アプリ化の背景
 
@@ -18,7 +18,7 @@ CLI 版には次の不便があった。アプリ化はこの 3 点を解消す�
 
 ### 1.2 ゴール
 
-- Spotlight / Finder / Launchpad から `RecBox.app` を起動でき、ターミナルを使わずに済む
+- Spotlight / Finder / Launchpad から `RecFrame.app` を起動でき、ターミナルを使わずに済む
 - ディスプレイ・出力サイズ・背景の暗さをメニューから選べる
 - OBS のクロップ値 4 つと出力サイズを、メニューを開いたままボタンでコピーできる
 - 背景は録画に映り込まず、表示中も背面アプリを通常どおり操作できる (CLI 版の性質を維持する)
@@ -76,12 +76,12 @@ CLI 版には次の不便があった。アプリ化はこの 3 点を解消す�
 
 ### 4.1 利用の流れ
 
-1. `RecBox.app` を起動する。メニューバーにアイコンだけが出て、背景はまだ出ない
+1. `RecFrame.app` を起動する。メニューバーにアイコンだけが出て、背景はまだ出ない
 2. アイコンをクリックしてメニューを開き、ディスプレイ・出力サイズ・背景の暗さを選ぶ (既定のままでもよい)
 3. メニューのクロップ値と出力サイズを OBS に入力する (§13)。値は背景を出す前から表示される
 4. 「録画範囲を表示」を選ぶと背景が出る。録画する
 5. 「録画範囲を隠す」で背景だけを消せる。アプリは起動したまま残り、再び「録画範囲を表示」で同じ設定のまま戻る
-6. 「RecBox を終了」でアプリを終了する
+6. 「RecFrame を終了」でアプリを終了する
 
 ## 5. メニュー
 
@@ -104,7 +104,7 @@ CLI 版には次の不便があった。アプリ化はこの 3 点を解消す�
 アイコンをクリックすると、`NSMenu` 形式のメニューを開く。メニューは**開くたびに現在の状態から作り直す** (§11)。
 
 ```
-RecBox 1.0.0                               ← 無効項目 (バージョン表示)
+RecFrame 1.0.0                               ← 無効項目 (バージョン表示)
 ───────────────────────
 ⚠ LG UltraFine が外れたため録画範囲を隠しました   ← 通知があるときだけ (§5.7)
 録画範囲を表示                                  ← 表示中は「録画範囲を隠す」
@@ -131,7 +131,7 @@ OBS クロップ値                               ← ここから埋め込み�
   下    292   [コピー]
 出力サイズ  1920x1080  [コピー]
 ───────────────────────
-RecBox を終了                         ⌘Q
+RecFrame を終了                         ⌘Q
 ```
 
 ### 5.3 ディスプレイ
@@ -231,13 +231,13 @@ macOS の通知センター (`UserNotifications`) は使わない。通知の許
 
 ### 5.10 終了
 
-「RecBox を終了」(⌘Q) で `NSApp.terminate(nil)` を呼ぶ。背景はプロセスとともに消える。
+「RecFrame を終了」(⌘Q) で `NSApp.terminate(nil)` を呼ぶ。背景はプロセスとともに消える。
 
 メインメニューを持たないため、⌘Q はメニューを開いている間だけ効く。
 
 ### 5.11 アイコンが見えないときの逃げ道
 
-メニューバーの項目が多い環境やノッチ付きディスプレイでは、アイコンが隠れて操作も終了もできなくなりうる (§18)。その逃げ道として、起動中に `RecBox.app` がもう一度開かれたとき (`NSApplicationDelegate.applicationShouldHandleReopen(_:hasVisibleWindows:)`) は、**メニューバーのアイコンからメニューを開く** (`NSStatusItem.button?.performClick(nil)`。アイコンをクリックしたのと同じ動作で、メニューはアイコンの位置に出る)。最前面への切り替え (`NSApp.activate()`) はしないため、直前に操作していたアプリ (OBS など) は最前面のまま残る。すでにメニューが開いているときは何もしない。Spotlight や Finder から再度開けば、アイコンが見えていれば全操作と終了ができる。
+メニューバーの項目が多い環境やノッチ付きディスプレイでは、アイコンが隠れて操作も終了もできなくなりうる (§18)。その逃げ道として、起動中に `RecFrame.app` がもう一度開かれたとき (`NSApplicationDelegate.applicationShouldHandleReopen(_:hasVisibleWindows:)`) は、**メニューバーのアイコンからメニューを開く** (`NSStatusItem.button?.performClick(nil)`。アイコンをクリックしたのと同じ動作で、メニューはアイコンの位置に出る)。最前面への切り替え (`NSApp.activate()`) はしないため、直前に操作していたアプリ (OBS など) は最前面のまま残る。すでにメニューが開いているときは何もしない。Spotlight や Finder から再度開けば、アイコンが見えていれば全操作と終了ができる。
 
 アイコンがノッチなどで隠れているときは、メニューが見えない位置に出るか、出ないことがある。その場合の終了手段は §18 に書く。
 
@@ -327,7 +327,7 @@ panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
 panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
 ```
 
-**ウィンドウレベルはメニュー (`.popUpMenu`) の 1 段下にする。** CLI 版の `.screenSaver` ではメニューより上に背景が描かれ、録画範囲の表示中に RecBox 自身のメニュー (クロップ値やコピーボタン) が背景の下に隠れて読みにくくなるため。1 段下でも、通常のウィンドウ・フローティングパネル・メニューバーよりは上になる。他アプリのプルダウンメニューも背景の上に描かれるようになるが、ガイドの用途には支障がない。フルスクリーンのアプリ上での表示は `.fullScreenAuxiliary` で担保し、§17 の手動テストで確認する。
+**ウィンドウレベルはメニュー (`.popUpMenu`) の 1 段下にする。** CLI 版の `.screenSaver` ではメニューより上に背景が描かれ、録画範囲の表示中に RecFrame 自身のメニュー (クロップ値やコピーボタン) が背景の下に隠れて読みにくくなるため。1 段下でも、通常のウィンドウ・フローティングパネル・メニューバーよりは上になる。他アプリのプルダウンメニューも背景の上に描かれるようになるが、ガイドの用途には支障がない。フルスクリーンのアプリ上での表示は `.fullScreenAuxiliary` で担保し、§17 の手動テストで確認する。
 
 表示には **`orderFrontRegardless()` を使う**。メニューバーアプリは通常アクティブにならず、`makeKeyAndOrderFront(_:)` では前面に出ない場合があるため。隠すときは `orderOut(nil)` を使う。パネルは破棄せず、次の表示で再利用してよい。
 
@@ -429,15 +429,15 @@ struct AppState: Equatable {
 
 ## 12. 終了処理
 
-- メニューの「RecBox を終了」(⌘Q) で `NSApp.terminate(nil)` を呼ぶ
+- メニューの「RecFrame を終了」(⌘Q) で `NSApp.terminate(nil)` を呼ぶ
 - SIGINT / SIGTERM には独自のハンドラを置かない。既定の動作でプロセスが終了し、背景もプロセスとともに消える (CLI 版では Ctrl-C を run loop に届けるために `DispatchSourceSignal` を使っていたが、アプリでは Ctrl-C を送る端末がなく、既定の終了で十分なため)
 
 ## 13. OBS 側の設定手順 (README に記載)
 
-1. 設定 → 映像 → 基本解像度・出力解像度を、RecBox のメニューの「出力サイズ」と同じ値にする
-2. ソースに「macOS スクリーンキャプチャ」を追加し、方式を「ディスプレイキャプチャ」、対象を RecBox で選んだディスプレイにする
-3. ソースを右クリック → フィルタ → 「クロップ/パッド」を追加し、RecBox のメニューの左 / 上 / 右 / 下をコピーして入力する
-4. RecBox で「録画範囲を表示」し、OBS のプレビューがガイドの内側と一致することを確認する
+1. 設定 → 映像 → 基本解像度・出力解像度を、RecFrame のメニューの「出力サイズ」と同じ値にする
+2. ソースに「macOS スクリーンキャプチャ」を追加し、方式を「ディスプレイキャプチャ」、対象を RecFrame で選んだディスプレイにする
+3. ソースを右クリック → フィルタ → 「クロップ/パッド」を追加し、RecFrame のメニューの左 / 上 / 右 / 下をコピーして入力する
+4. RecFrame で「録画範囲を表示」し、OBS のプレビューがガイドの内側と一致することを確認する
 
 ガイドの背景は録画領域の外側にしかないため、録画には映り込まない。
 
@@ -454,9 +454,9 @@ struct AppState: Equatable {
 | Xcode | **不要**。CommandLineTools のみで完結 |
 | 対応 OS | macOS 26.0 以降 |
 | 外部依存 | なし (テスト / lint もツールチェーン同梱のものだけを使う) |
-| 成果物 | `RecBox.app` (アプリバンドル)。中の実行ファイルは 1 つ |
-| アプリ名 | `RecBox` |
-| バンドル ID | `com.fillin-inc.RecBox` |
+| 成果物 | `RecFrame.app` (アプリバンドル)。中の実行ファイルは 1 つ |
+| アプリ名 | `RecFrame` |
+| バンドル ID | `com.fillin-inc.RecFrame` |
 | 署名 | ad-hoc (`codesign --sign -`) |
 | 必要な権限 | なし (画面に描画するだけで、画面収録権限は不要) |
 
@@ -469,16 +469,16 @@ SwiftUI を使わないのは、UI が `NSMenu` と「透明・クリック透�
 import PackageDescription
 
 let package = Package(
-    name: "recbox",
+    name: "recframe",
     platforms: [.macOS(.v26)],
     targets: [
-        .executableTarget(name: "recbox", path: "Sources/recbox"),
-        .testTarget(name: "recboxTests", dependencies: ["recbox"], path: "Tests/recboxTests"),
+        .executableTarget(name: "recframe", path: "Sources/recframe"),
+        .testTarget(name: "recframeTests", dependencies: ["recframe"], path: "Tests/recframeTests"),
     ]
 )
 ```
 
-target 名は `recbox` のまま変えない。`.app` 内の実行ファイル名 (`RecBox`) は組み立てスクリプトがコピー時に付ける。target 名を変えるとテストの `@testable import` とリポジトリ名の対応が崩れ、変更量に見合う利点がないため。
+target 名はリポジトリ名に合わせて小文字の `recframe` とする。`.app` 内の実行ファイル名 (`RecFrame`) は組み立てスクリプトがコピー時に付ける。
 
 `.macOS(.v26)` は **swift-tools-version 6.2 以上でのみ指定できる**。対応 OS を最新の macOS 26 に絞って下限を固定し、OS バージョン分岐を持たない方針とする。
 
@@ -486,24 +486,24 @@ target 名は `recbox` のまま変えない。`.app` 内の実行ファイル�
 
 `scripts/build-app.sh` が次を行う。Xcode プロジェクトは作らない。
 
-1. `swift build -c release` を実行し、既存の `.build/RecBox.app` があれば削除する (古いファイルが残ってバンドルの署名と食い違うのを防ぐため。上書きでは組み立てない)
-2. `.build/RecBox.app/Contents/MacOS/RecBox` に実行ファイルをコピーする
-3. `packaging/Info.plist` を `.build/RecBox.app/Contents/Info.plist` にコピーし、`CFBundleShortVersionString` と `CFBundleVersion` を `Sources/recbox/Version.swift` の `recboxVersion` で置き換える (`plutil -replace`)
+1. `swift build -c release` を実行し、既存の `.build/RecFrame.app` があれば削除する (古いファイルが残ってバンドルの署名と食い違うのを防ぐため。上書きでは組み立てない)
+2. `.build/RecFrame.app/Contents/MacOS/RecFrame` に実行ファイルをコピーする
+3. `packaging/Info.plist` を `.build/RecFrame.app/Contents/Info.plist` にコピーし、`CFBundleShortVersionString` と `CFBundleVersion` を `Sources/recframe/Version.swift` の `recframeVersion` で置き換える (`plutil -replace`)
 4. `LICENSE` を `Contents/Resources/` にコピーする
 5. `packaging/AppIcon.png` (1024x1024) から `sips` で 16 / 32 / 128 / 256 / 512 とそれぞれの @2x の画像を作って `.build/AppIcon.iconset` に置き、`iconutil -c icns` で `Contents/Resources/AppIcon.icns` を作る (一時ファイルは `.build` の下に置き、毎回作り直す)
-6. `codesign --force --sign - .build/RecBox.app` でバンドル全体を ad-hoc 署名する (アイコンを入れたあとに署名する)
+6. `codesign --force --sign - .build/RecFrame.app` でバンドル全体を ad-hoc 署名する (アイコンを入れたあとに署名する)
 7. `plutil -lint` と `codesign --verify` で検証する
 
 `packaging/Info.plist` に置くキー:
 
 | キー | 値 |
 |---|---|
-| `CFBundleIdentifier` | `com.fillin-inc.RecBox` |
-| `CFBundleName` / `CFBundleDisplayName` | `RecBox` |
-| `CFBundleExecutable` | `RecBox` |
+| `CFBundleIdentifier` | `com.fillin-inc.RecFrame` |
+| `CFBundleName` / `CFBundleDisplayName` | `RecFrame` |
+| `CFBundleExecutable` | `RecFrame` |
 | `CFBundleIconFile` | `AppIcon` (`Contents/Resources/AppIcon.icns` を指す) |
 | `CFBundlePackageType` | `APPL` |
-| `CFBundleShortVersionString` / `CFBundleVersion` | スクリプトが `recboxVersion` で置き換える |
+| `CFBundleShortVersionString` / `CFBundleVersion` | スクリプトが `recframeVersion` で置き換える |
 | `LSMinimumSystemVersion` | `26.0` |
 | `LSUIElement` | `true` |
 | `NSHumanReadableCopyright` | `LICENSE` に合わせる |
@@ -514,7 +514,7 @@ target 名は `recbox` のまま変えない。`.app` 内の実行ファイル�
 
 ### 14.3 自動テストの方針
 
-executable target を `.testTarget` の依存に直接指定し、`@testable import recbox` でテストする。ライブラリ target への分割は行わない。
+executable target を `.testTarget` の依存に直接指定し、`@testable import recframe` でテストする。ライブラリ target への分割は行わない。
 
 自動テストの対象は**画面を必要としない純粋な計算**に限定する。
 
@@ -525,7 +525,7 @@ executable target を `.testTarget` の依存に直接指定し、`@testable imp
 - `AppState` の状態遷移 (§11) — 表示 / 隠す / 各選択、§5.9 の表示中の設定変更 (表示できなくなったら隠す)、§6.2 の自動選択の固定、§10 の表の各行、§5.7 の通知の発生と消去 (未表示の通知は消さない)、存在しない ID を選ぶ操作の無視
 - ガイドの解決 (§11) — §5.8 の 3 種の「表示できない理由」
 - `MenuModel` (§11) — 状態に応じた項目のタイトル・チェック・有効 / 無効 (収まらないプリセットの無効化、表示できないときの「録画範囲を表示」の無効化と理由行、通知行の有無、表示中 / 非表示中の切り替え、未接続の選択中ディスプレイの項目)、およびアイコンの種類 (§5.1 の優先順位)
-- `recboxVersion` の書式 — `^\d+\.\d+\.\d+$` に一致すること
+- `recframeVersion` の書式 — `^\d+\.\d+\.\d+$` に一致すること
 
 `OverlayPanel`、`DisplayIdentifierPanel`、`NSStatusItem` / `NSMenu` を組み立てる層、コピーボタンの埋め込みビュー、`NSScreen` / `CGDisplay` に触れる層は、実ディスプレイと GUI セッションに依存するため自動テストの対象外とし、§17 の手動テスト項目でカバーする。
 
@@ -547,7 +547,7 @@ struct DisplayInfo {
 ## 15. ディレクトリ構成
 
 ```
-recbox/
+recframe/
 ├── Package.swift
 ├── README.md
 ├── LICENSE
@@ -556,26 +556,26 @@ recbox/
 │   ├── ci.yml                   # lint → build → test → .app 組み立て
 │   └── release.yml              # v* タグで build → test → .app 組み立て → Release 作成
 ├── docs/
-│   └── specs/recbox.md          # 本仕様
+│   └── specs/recframe.md          # 本仕様
 ├── packaging/
 │   ├── Info.plist               # .app の Info.plist (バージョンは組み立て時に置き換える)
 │   └── AppIcon.png              # アプリのアイコンの元の画像 (1024x1024。make-icon.swift で生成)
 ├── scripts/
 │   ├── build-app.sh             # .app の組み立てと ad-hoc 署名 (§14.2)
 │   └── make-icon.swift          # AppIcon.png を描く (AppKit / CoreGraphics。CI では実行しない)
-├── Sources/recbox/
+├── Sources/recframe/
 │   ├── main.swift               # エントリポイント (NSApplication の起動のみ)
 │   ├── AppController.swift      # NSStatusItem / 通知監視 / 状態の反映 (薄い層)
 │   ├── AppState.swift           # 状態と状態遷移、ガイドの解決 (純粋)
 │   ├── MenuModel.swift          # 状態 → メニュー項目の記述 (純粋)
 │   ├── MenuBuilder.swift        # メニュー項目の記述 → NSMenu、コピーボタンの埋め込みビュー
 │   ├── Presets.swift            # 出力プリセット表、背景の暗さの段階表
-│   ├── Version.swift            # recboxVersion (手で更新。タグと突き合わせる)
+│   ├── Version.swift            # recframeVersion (手で更新。タグと突き合わせる)
 │   ├── DisplayResolver.swift    # ディスプレイ列挙、自動選択、物理ピクセル取得
 │   ├── GuideGeometry.swift      # サイズ算出、crop 値算出
 │   ├── OverlayPanel.swift       # NSPanel + CAShapeLayer
 │   └── DisplayIdentifierPanel.swift # ディスプレイの番号を出す NSPanel
-└── Tests/recboxTests/
+└── Tests/recframeTests/
     ├── GuideGeometryTests.swift
     ├── DisplayResolverTests.swift
     ├── PresetsTests.swift
@@ -602,13 +602,13 @@ CLI 版から次を削除する。
 
 ### 起動と終了
 
-- `RecBox.app` をダブルクリック / Spotlight で起動でき、メニューバーにアイコンが出る
+- `RecFrame.app` をダブルクリック / Spotlight で起動でき、メニューバーにアイコンが出る
 - 起動直後は背景が出ていない
 - Dock にアイコンが出ない (起動の瞬間も含む)。Cmd-Tab の一覧にも出ない
-- 起動中にもう一度 `RecBox.app` を開いても、メニューバーのアイコンが 2 つにならず、そのアイコンの位置にメニューが開く (§5.11)
+- 起動中にもう一度 `RecFrame.app` を開いても、メニューバーのアイコンが 2 つにならず、そのアイコンの位置にメニューが開く (§5.11)
 - 上の操作のあとも、直前に操作していたアプリが最前面のまま残る (§5.11)
-- Finder とアプリケーションフォルダで、`RecBox.app` に RecBox のアイコンが出る (灰色の枠に入っていない)
-- 「RecBox を終了」で背景とアイコンが消え、プロセスが終了する
+- Finder とアプリケーションフォルダで、`RecFrame.app` に RecFrame のアイコンが出る (灰色の枠に入っていない)
+- 「RecFrame を終了」で背景とアイコンが消え、プロセスが終了する
 - 録画範囲の表示中に `kill <pid>` (SIGTERM) で終了しても、背景が画面に残らない
 
 ### メニュー
@@ -623,7 +623,7 @@ CLI 版から次を削除する。
 - コピーボタンを押してもメニューが閉じず、4 つの値を続けてコピーできる
 - コピーした値を OBS の入力欄に貼り付けられる
 - 録画範囲を隠している間もクロップ値が表示されている
-- 録画範囲を表示中 (背景の暗さ 80%) でも、RecBox のメニューが背景の上に描かれて読める
+- 録画範囲を表示中 (背景の暗さ 80%) でも、RecFrame のメニューが背景の上に描かれて読める
 - 「4K」で表示中に 4K が収まらないディスプレイへ切り替えると、背景が隠れ、理由行が出る (§5.9)
 - メニューバーのアイコンが、非表示 / 表示中 / 通知ありで見分けられる
 
@@ -662,13 +662,13 @@ CLI 版から次を削除する。
 
 ### 配布
 
-- GitHub Release の zip を `gh release download` で取得して展開した `RecBox.app` が、追加の許可なしで起動する
-- ブラウザで取得した zip の `RecBox.app` は初回起動で止められ、README の手順 (システム設定 → プライバシーとセキュリティ →「このまま開く」) で起動できる
+- GitHub Release の zip を `gh release download` で取得して展開した `RecFrame.app` が、追加の許可なしで起動する
+- ブラウザで取得した zip の `RecFrame.app` は初回起動で止められ、README の手順 (システム設定 → プライバシーとセキュリティ →「このまま開く」) で起動できる
 
 ## 18. 既知の制限
 
 - GUI セッションが必要。SSH 越しやログイン画面では動作しない
-- メニューバーの項目が多い環境や、ノッチ付きディスプレイでは、RecBox のアイコンがノッチに隠れて見えないことがある。`RecBox.app` をもう一度開くとアイコンからメニューを開くが (§5.11)、アイコンが隠れているとメニューが見えない位置に出るか、出ないことがある。その場合はアクティビティモニタなどで RecBox を終了する
+- メニューバーの項目が多い環境や、ノッチ付きディスプレイでは、RecFrame のアイコンがノッチに隠れて見えないことがある。`RecFrame.app` をもう一度開くとアイコンからメニューを開くが (§5.11)、アイコンが隠れているとメニューが見えない位置に出るか、出ないことがある。その場合はアクティビティモニタなどで RecFrame を終了する
 - ガイドは中央固定で、任意位置への移動はできない
 - 同時に複数のディスプレイへガイドを出すことはできない
 - クロップ値のコピーボタンはキーボード操作では選べない (§5.6)
@@ -680,15 +680,15 @@ CLI 版から次を削除する。
 - `swift format lint --strict --recursive Sources Tests` が無警告で通る
 - `swift build -c release` が Xcode なしで成功する
 - `swift test` が通る (§14.3 の対象範囲)
-- `scripts/build-app.sh` が Xcode なしで `RecBox.app` を作り、`codesign --verify` と `plutil -lint` が通る
-- 作られた `RecBox.app` の `Info.plist` で、`CFBundleIdentifier` が `com.fillin-inc.RecBox`、`LSUIElement` が `true`、`CFBundleShortVersionString` が `recboxVersion` と一致し、`CFBundleIconFile` が `AppIcon` で、`Contents/Resources/AppIcon.icns` がある (`plutil -extract` で確認する)
+- `scripts/build-app.sh` が Xcode なしで `RecFrame.app` を作り、`codesign --verify` と `plutil -lint` が通る
+- 作られた `RecFrame.app` の `Info.plist` で、`CFBundleIdentifier` が `com.fillin-inc.RecFrame`、`LSUIElement` が `true`、`CFBundleShortVersionString` が `recframeVersion` と一致し、`CFBundleIconFile` が `AppIcon` で、`Contents/Resources/AppIcon.icns` がある (`plutil -extract` で確認する)
 - GitHub Actions の CI が green になる
 
 ### 動作 (§17 の手動テストで確認する)
 
 - 起動直後はメニューバーにアイコンだけが出て、Dock にも Cmd-Tab にも現れない
 - メニューバーのアイコンが、非表示 / 表示中 / 通知ありの 3 状態で見分けられる
-- 録画範囲の表示中も、RecBox のメニューが背景の上に描かれて読める
+- 録画範囲の表示中も、RecFrame のメニューが背景の上に描かれて読める
 - メニューの「録画範囲を表示」で、選んだディスプレイ・出力サイズ・背景の暗さのガイドが表示される
 - ガイド表示中に背面アプリを通常操作できる
 - メニューのクロップ値 4 つと出力サイズを、メニューを閉じずにコピーできる
@@ -696,18 +696,18 @@ CLI 版から次を削除する。
 - 表示中に対象ディスプレイが外れると背景が隠れ、アイコンとメニューで知らされる
 - ディスプレイの抜き差しでクラッシュしない
 - 「ディスプレイ」のサブメニューを開いている間だけ、全画面に項目と同じ番号が出る
-- 「RecBox を終了」で背景とアイコンが確実に消える
+- 「RecFrame を終了」で背景とアイコンが確実に消える
 
 ### 配布
 
-- `v*` タグの push で、`RecBox-<tag>-macos-arm64.zip` と SHA-256 チェックサムが GitHub Release に添付される
-- `gh release download` で取得した zip を `ditto -x -k` で展開した `RecBox.app` が起動する
+- `v*` タグの push で、`RecFrame-<tag>-macos-arm64.zip` と SHA-256 チェックサムが GitHub Release に添付される
+- `gh release download` で取得した zip を `ditto -x -k` で展開した `RecFrame.app` が起動する
 
 ## 20. 移行に関する決定事項
 
-- **リポジトリ** — アプリ名 (`RecBox`) と揃えて `fillin-inc/RecBox` に改名した (旧名 `fillin-inc/recbox` への URL は GitHub がリダイレクトする)。SwiftPM の target 名と仕様書のファイル名は `recbox` のまま変えない
+- **リポジトリ** — アプリ名と揃えて `fillin-inc/recbox` から `fillin-inc/RecBox` に改名した。その後、他社の登録商標「RECBOX」と名前が重なるため、アプリ名を `RecFrame`、リポジトリを `fillin-inc/RecFrame` に改めた。`RecBox` の名前で一度公開した v1.0.0 は取り下げ、`RecFrame` として出し直した。SwiftPM の target 名と仕様書のファイル名も `recframe` に揃えた (旧名の URL は GitHub がリダイレクトする)
 - **CLI 版の扱い** — v0.2.0 以前の Release (CLI の tar.gz) は削除せずに残す。アプリ版の最初の Release 以降、CLI は提供しない。README の入手手順をアプリ版に置き換える
-- **既存 `fillin/recording-guide-app`** — 一旦そのまま残す。`RecBox.app` が安定したら削除する。同じくメニューバー型だが、Xcode プロジェクト / `UserDefaults` 永続化を前提としており、本仕様とは方針が異なるため、そちらの spec は参照しない
+- **既存 `fillin/recording-guide-app`** — 一旦そのまま残す。`RecFrame.app` が安定したら削除する。同じくメニューバー型だが、Xcode プロジェクト / `UserDefaults` 永続化を前提としており、本仕様とは方針が異なるため、そちらの spec は参照しない
 - **`AGENTS.md` の更新** — リポジトリ概要・技術スタック・成果物の記述 (「CLI ツール」「常駐しない」「`.app` バンドルなし」) と、本仕様への節番号の参照 (「13.2 自動テストの方針」→ §14.3、「15. 手動テスト項目」→ §17) を本仕様に合わせて更新する
 - **対応 OS の下限** — macOS 26.0。対応 OS を絞り、OS バージョン分岐を持たない
 
@@ -715,20 +715,20 @@ CLI 版から次を削除する。
 
 - **配布経路** — GitHub Release。`main` 上のコミットに `v` 始まりのタグを打つと、`.github/workflows/release.yml` が build → test → `.app` 組み立て → Release 作成まで行う
 - **タグの制約** — タグは `main` に含まれるコミットにのみ打つ。workflow 側で `git merge-base --is-ancestor` により検証し、含まれない場合は失敗させる
-- **成果物** — `RecBox-<tag>-macos-arm64.zip` (`RecBox.app` を `ditto -c -k --keepParent` で圧縮したもの) と SHA-256 チェックサム。`ditto` を使うのは、`zip` コマンドではバンドルの拡張属性や署名が壊れることがあるため。runner が Apple Silicon のため **arm64 単一アーキテクチャ**であり、universal binary は作らない
+- **成果物** — `RecFrame-<tag>-macos-arm64.zip` (`RecFrame.app` を `ditto -c -k --keepParent` で圧縮したもの) と SHA-256 チェックサム。`ditto` を使うのは、`zip` コマンドではバンドルの拡張属性や署名が壊れることがあるため。runner が Apple Silicon のため **arm64 単一アーキテクチャ**であり、universal binary は作らない
 - **署名** — ad-hoc のまま。Developer ID 署名 / notarization は §3 のスコープ外を維持する。このためブラウザ経由でダウンロードすると quarantine 属性が付き、初回起動時に Gatekeeper に止められる
 - **入手手順 (README に記載)** — 公開リポジトリのため、Release ページからブラウザで zip を取得して「アプリケーション」フォルダに置く手順を先に書く。ブラウザで取得すると quarantine 属性が付くため、「まず一度開いて止められる → システム設定 → プライバシーとセキュリティ →『このまま開く』で許可する」流れを併記する (「このまま開く」は一度止められたあとにしか現れないため)。quarantine が付かない方法として、`gh release download` で取得し `ditto -x -k` で `/Applications` に展開する手順も書く
-- **更新手順 (README に記載)** — 起動中の RecBox を終了し、`/Applications/RecBox.app` を削除してから新しい版を展開する。上書き展開すると古いファイルが残り、バンドルの署名と食い違うおそれがあるため
-- **バージョンの正** — `Sources/recbox/Version.swift` の `recboxVersion` を唯一の正とし、**手で更新する**。`Info.plist` の `CFBundleShortVersionString` / `CFBundleVersion` は組み立てスクリプトがこの値で置き換え、メニューのバージョン表示 (§5.2) もこの値を使う
+- **更新手順 (README に記載)** — 起動中の RecFrame を終了し、`/Applications/RecFrame.app` を削除してから新しい版を展開する。上書き展開すると古いファイルが残り、バンドルの署名と食い違うおそれがあるため
+- **バージョンの正** — `Sources/recframe/Version.swift` の `recframeVersion` を唯一の正とし、**手で更新する**。`Info.plist` の `CFBundleShortVersionString` / `CFBundleVersion` は組み立てスクリプトがこの値で置き換え、メニューのバージョン表示 (§5.2) もこの値を使う
 
   ```swift
-  // Sources/recbox/Version.swift
-  let recboxVersion = "1.0.0"
+  // Sources/recframe/Version.swift
+  let recframeVersion = "1.0.0"
   ```
 
   `Info.plist` を正にしないのは、`swift run` などバンドル外の実行では `Info.plist` が読めず、メニューのバージョン表示が不定になるため。
 
-- **タグとの整合** — release workflow は build の前に `Version.swift` の値とタグを突き合わせ、`v<recboxVersion>` がタグ名と一致しなければ**その場で失敗する**
+- **タグとの整合** — release workflow は build の前に `Version.swift` の値とタグを突き合わせ、`v<recframeVersion>` がタグ名と一致しなければ**その場で失敗する**
 - **リリース手順** — 1. `Version.swift` を更新する PR を `main` にマージする → 2. そのコミットに `v<version>` のタグを打って push する
 - **ブランチ** — リリースブランチは切らない。GitHub Flow のまま `main` にタグを打つ
 - **アプリ版の最初のバージョン** — `1.0.0`。CLI を廃止してアプリに作り替える互換性のない変更であり、公開と同時の最初の正式版とするため。変更履歴は `CHANGELOG.md` に記録する
@@ -747,13 +747,13 @@ CLI 版から次を削除する。
 | メニューの見た目 | `NSMenu` (AppKit のみ) | SwiftUI のパネル (`MenuBarExtra`): 背景の暗さをスライダーで細かく調整できるが、SwiftUI を導入することになる。背景の暗さは 5 段階で足りる |
 | 表示中に、選択中の出力サイズが収まらない設定へ変えたとき | 録画範囲を隠して理由を表示する (§5.9) | 出力サイズを別のプリセットに切り替えて表示を続ける: 出力サイズが黙って変わり、OBS の解像度とずれたまま録画するおそれがある |
 | 再オープン時のメニュー | メニューバーのアイコンからメニューを開く (`performClick`)。最前面への切り替えはしない | マウスカーソルの位置に `popUp`: 常駐アプリなのにメニューが離れた場所に急に出て、不具合に見える。何もしない: アイコンが隠れたときに操作も終了もできなくなる。マウス位置のまま最前面への切り替えだけやめる: 出る場所の違和感が残る |
-| 背景のウィンドウレベル | メニュー (`.popUpMenu`) の 1 段下 | CLI 版の `.screenSaver`: RecBox 自身のメニューが背景の下に隠れる |
+| 背景のウィンドウレベル | メニュー (`.popUpMenu`) の 1 段下 | CLI 版の `.screenSaver`: RecFrame 自身のメニューが背景の下に隠れる |
 | 背景の暗さの段階 | 5 段階 (0.2 / 0.35 / 0.5 / 0.65 / 0.8) | 3 段階: 調整幅が粗い。固定 0.5: 背面が見づらいときに調整できない |
 | クロップ値のコピー | メニュー内の埋め込みビューにコピーボタンを並べる | 通常のメニュー項目: クリックでメニューが閉じ、4 回開き直すことになる。別ウィンドウ: 「メニュー形式」から外れ、ウィンドウの管理が増える。obs-websocket: OBS 側の設定が必要で範囲が大きく広がる (§23) |
 | 状態の持ち方 | `AppState` 1 か所に集約し、メニューは開くたびに作り直す | メニュー項目のチェック状態を正とする: 状態がメニューの各所に散らばり、構成変更のたびにメニューと背景を同期する処理が要る。テストもしにくい |
 | ビルド | SwiftPM + 組み立てスクリプト | Xcode プロジェクト: CommandLineTools だけで完結する現行の方針を崩す。Xcode でしかできない処理 (Asset Catalog など) を必要としない |
 | アプリ本体のアイコン | `.icns` を持つ。元の PNG をコードで描き、`sips` と `iconutil` で変換する | アイコンなし: アプリケーションフォルダで汎用アイコンになり見分けにくい。Icon Composer 形式 (`.icon`) / アセットカタログ: Xcode が要り、CommandLineTools だけで完結する方針を崩す |
-| バンドル ID | `com.fillin-inc.RecBox` | — (GitHub の組織名から作る慣例に従う。配布後に変えると別アプリ扱いになるため、ここで固定する) |
+| バンドル ID | `com.fillin-inc.RecFrame` | — (GitHub の組織名から作る慣例に従う。配布後に変えると別アプリ扱いになるため、ここで固定する) |
 
 状態の持ち方 (`AppState` への集約) は、構造の比較基準に照らすと次のとおり。
 
