@@ -2,7 +2,7 @@ import AppKit
 import CoreGraphics
 import QuartzCore
 
-/// 暗幕付きのオーバーレイを 1 枚のディスプレイに表示する薄いブリッジ層 (spec §9)。
+/// 背景を暗くするオーバーレイを 1 枚のディスプレイに表示する薄いブリッジ層 (spec §9)。
 ///
 /// 実ディスプレイと GUI セッションに依存するため自動テストの対象外とする (spec §13.2)。
 /// 位置とサイズの算出は `GuideGeometry` の純粋関数に委ね、この型は AppKit / CoreAnimation
@@ -30,7 +30,7 @@ final class OverlayPanel {
         panel.hasShadow = false
         // 背面アプリをクリック・スクロール・ドラッグできるようにする。
         panel.ignoresMouseEvents = true
-        // メニュー (`.popUpMenu`) の 1 段下。RecBox 自身のメニューを暗幕の上に描かせるため
+        // メニュー (`.popUpMenu`) の 1 段下。RecBox 自身のメニューを背景の上に描かせるため
         // (spec §9.1)。通常のウィンドウ・メニューバーよりは上になる。
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
@@ -62,8 +62,8 @@ final class OverlayPanel {
         panel.orderFrontRegardless()
         // 画面に出た後のウィンドウは対象ディスプレイの backing scale を確定して持つ。手で
         // 生成した `CAShapeLayer` の `contentsScale` はこれに追随することを明示しておく。
-        // 既定の 1.0 のままだと Retina で暗幕のエッジが 1 ポイント幅にアンチエイリアスされ、
-        // crop 値が奇数のときに録画領域へ暗幕が 1px 混入しうるため (spec §9.2)。
+        // 既定の 1.0 のままだと Retina で背景のエッジが 1 ポイント幅にアンチエイリアスされ、
+        // crop 値が奇数のときに録画領域へ背景が 1px 混入しうるため (spec §9.2)。
         maskLayer.contentsScale = panel.backingScaleFactor
     }
 
@@ -74,7 +74,7 @@ final class OverlayPanel {
 
     /// 設定変更・構成変更後の再計算結果を反映し、隠れていれば表示し直す (spec §5.9 / §10)。
     ///
-    /// 暗幕のパスだけでなくパネルのフレームも毎回設定し直す。対象ディスプレイの解像度が
+    /// 背景のパスだけでなくパネルのフレームも毎回設定し直す。対象ディスプレイの解像度が
     /// 変わった場合はもちろん、ディスプレイの並べ替えでグローバル座標上の原点だけが動く
     /// 場合もあり、フレームを据え置くとオーバーレイが対象ディスプレイからずれるため。
     ///
@@ -106,8 +106,8 @@ final class OverlayPanel {
     ///
     /// 穴 (`holeRect`) はウィンドウローカル座標で与え、値は spec §8 の crop 値から逆算する。
     /// §7 のポイント値から直接作らないのは、物理ピクセル数が奇数のディスプレイでガイド端が
-    /// 半ピクセル位置に来て、暗幕のエッジと crop 境界が 0.5px ずれるためである。ずれると
-    /// crop 領域に暗幕が混入し、録画の端に薄い暗線が出る。整数の crop 値から逆算すれば
+    /// 半ピクセル位置に来て、背景のエッジと crop 境界が 0.5px ずれるためである。ずれると
+    /// crop 領域に背景が混入し、録画の端に薄い暗線が出る。整数の crop 値から逆算すれば
     /// 定義上ずれない。
     ///
     /// `y` に `bottom` を使うのは AppKit が下原点だからで、spec §8 が `bottomDistance` を

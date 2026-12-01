@@ -26,9 +26,15 @@ struct OutputPresetsTests {
                 "HD 1280x720", "FHD 1920x1080", "QHD 2560x1440", "4K 3840x2160", "8K 7680x4320",
             ])
     }
+
+    @Test("既定は FHD で、プリセット表に含まれる (spec §5.4)")
+    func defaultIsFHD() {
+        #expect(Presets.defaultOutputPreset.name == "FHD")
+        #expect(Presets.outputPresets.contains(Presets.defaultOutputPreset))
+    }
 }
 
-@Suite("Presets: 暗さの段階表")
+@Suite("Presets: 背景の暗さの段階表")
 struct DimLevelsTests {
     @Test("0.0〜1.0 の範囲で昇順")
     func isAscendingWithinUnitRange() {

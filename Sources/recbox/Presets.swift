@@ -8,9 +8,9 @@ struct OutputPreset: Equatable {
     let height: Int
 }
 
-/// 暗幕の暗さ 1 段階 (spec §5.5)。
+/// 背景の暗さ 1 段階 (spec §5.5)。
 struct DimLevel: Equatable {
-    /// 暗幕の不透明度 (0.0〜1.0)。
+    /// 背景の不透明度 (0.0〜1.0)。
     let opacity: Double
 
     /// メニューに出す百分率の表記 (例: `50%`)。
@@ -19,7 +19,7 @@ struct DimLevel: Equatable {
     }
 }
 
-/// 出力プリセット表と暗さの段階表 (spec §5.4 / §5.5)。画面に依存しない定数。
+/// 出力プリセット表と背景の暗さの段階表 (spec §5.4 / §5.5)。画面に依存しない定数。
 enum Presets {
     /// 出力サイズのプリセット (spec §5.4)。メニューに並べる順。
     ///
@@ -33,7 +33,10 @@ enum Presets {
         OutputPreset(name: "8K", width: 7680, height: 4320),
     ]
 
-    /// 暗さの段階 (spec §5.5)。昇順。
+    /// 出力サイズの既定 (FHD)。`outputPresets` に含まれる (spec §5.4)。
+    static let defaultOutputPreset = OutputPreset(name: "FHD", width: 1920, height: 1080)
+
+    /// 背景の暗さの段階 (spec §5.5)。昇順。
     static let dimLevels: [DimLevel] = [
         DimLevel(opacity: 0.2),
         DimLevel(opacity: 0.35),
@@ -42,6 +45,6 @@ enum Presets {
         DimLevel(opacity: 0.8),
     ]
 
-    /// 暗さの既定値 (50%)。`dimLevels` に含まれる。
+    /// 背景の暗さの既定値 (50%)。`dimLevels` に含まれる。
     static let defaultDimLevel = DimLevel(opacity: 0.5)
 }

@@ -20,7 +20,7 @@ enum MenuItemKind: Equatable, Sendable {
     case submenu([MenuItemDescriptor])
     /// 先頭の通知行 (spec §5.7)。タイトルに `⚠` を含む。
     case notice
-    /// 「暗幕を表示」の直下に出す、表示できない理由の行 (spec §5.8)。
+    /// 「録画範囲を表示」の直下に出す、表示できない理由の行 (spec §5.8)。
     case reason
     /// 値の行 (spec §5.6)。埋め込みビューで描き、`copyText` が `nil` のときはコピーボタンを無効にする。
     case value(label: String, value: String, copyText: String?)
@@ -40,9 +40,9 @@ struct MenuItemDescriptor: Equatable, Sendable {
 
 /// メニューバーのアイコンの種類 (spec §5.1)。
 enum MenuBarIcon: Equatable {
-    /// 暗幕を隠している。
+    /// 録画範囲を隠している。
     case hidden
-    /// 暗幕を表示している。
+    /// 録画範囲を表示している。
     case shown
     /// 通知がある。
     case notice
@@ -88,17 +88,17 @@ enum MenuModel {
         MenuItemDescriptor(title: "⚠ \(notice.message)", kind: .notice, isEnabled: false)
     }
 
-    /// 「暗幕を表示 / 隠す」と、表示できないときの理由行 (spec §5.2 / §5.8)。
+    /// 「録画範囲を表示 / 隠す」と、表示できないときの理由行 (spec §5.2 / §5.8)。
     private static func toggleItems(for state: AppState) -> [MenuItemDescriptor] {
         if state.isShown {
-            return [MenuItemDescriptor(title: "暗幕を隠す", action: .hideGuide)]
+            return [MenuItemDescriptor(title: "録画範囲を隠す", action: .hideGuide)]
         }
         switch state.resolveGuide() {
         case .guide:
-            return [MenuItemDescriptor(title: "暗幕を表示", action: .showGuide)]
+            return [MenuItemDescriptor(title: "録画範囲を表示", action: .showGuide)]
         case .unavailable(let reason):
             return [
-                MenuItemDescriptor(title: "暗幕を表示", isEnabled: false, action: .showGuide),
+                MenuItemDescriptor(title: "録画範囲を表示", isEnabled: false, action: .showGuide),
                 MenuItemDescriptor(title: reason.message, kind: .reason, isEnabled: false),
             ]
         }
@@ -106,7 +106,7 @@ enum MenuModel {
 
     // MARK: - サブメニュー
 
-    /// 現時点で暗幕の対象になるディスプレイ。表示中は固定された対象、隠している間は選択から決める。
+    /// 現時点で録画範囲の対象になるディスプレイ。表示中は固定された対象、隠している間は選択から決める。
     /// 個別に選んだディスプレイが外れている場合や、ディスプレイが無い場合は `nil`。
     private static func targetDisplay(for state: AppState) -> DisplayInfo? {
         if let id = state.shownDisplayID,
@@ -168,19 +168,6 @@ enum MenuModel {
         let target = targetDisplay(for: state)
         var children: [MenuItemDescriptor] = []
 
-        let autoTitle: String
-        if let target {
-            let size = GuideGeometry.autoSize(for: target)
-            autoTitle = "自動 (\(size.pixelWidth)x\(size.pixelHeight))"
-        } else {
-            autoTitle = "自動"
-        }
-        children.append(
-            MenuItemDescriptor(
-                title: autoTitle, isChecked: state.outputChoice == .auto,
-                action: .selectOutput(.auto)))
-        children.append(.separator)
-
         for preset in Presets.outputPresets {
             // 対象ディスプレイが決まらないときは収まるか判定できないため、無効にしない。
             let fits =
@@ -197,19 +184,19 @@ enum MenuModel {
         return MenuItemDescriptor(title: "出力サイズ", kind: .submenu(children))
     }
 
-    /// 暗さのサブメニュー (spec §5.5)。
+    /// 背景の暗さのサブメニュー (spec §5.5)。
     private static func dimMenu(for state: AppState) -> MenuItemDescriptor {
         let children = Presets.dimLevels.map { level in
             MenuItemDescriptor(
                 title: level.percentText, isChecked: state.dim == level,
                 action: .selectDim(level))
         }
-        return MenuItemDescriptor(title: "暗さ", kind: .submenu(children))
+        return MenuItemDescriptor(title: "背景の暗さ", kind: .submenu(children))
     }
 
     // MARK: - クロップ値
 
-    /// OBS クロップ値 4 つと出力サイズの行 (spec §5.6)。暗幕を隠している間も値を出す。
+    /// OBS クロップ値 4 つと出力サイズの行 (spec §5.6)。録画範囲を隠している間も値を出す。
     /// 表示できないときは `—` とし、コピーできない (`copyText` が `nil`)。
     private static func valueItems(for state: AppState) -> [MenuItemDescriptor] {
         let guide = state.resolveGuide().guide

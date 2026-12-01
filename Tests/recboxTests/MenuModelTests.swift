@@ -26,24 +26,24 @@ private func item(_ title: String, in items: [MenuItemDescriptor]) -> MenuItemDe
 @Suite struct MenuModelToggleTests {
     @Test func hiddenShowsEnabledShowItem() {
         let items = MenuModel.items(for: AppState(displays: [uhd]))
-        let show = item("暗幕を表示", in: items)
+        let show = item("録画範囲を表示", in: items)
         #expect(show?.isEnabled == true)
         #expect(show?.action == .showGuide)
-        #expect(item("暗幕を隠す", in: items) == nil)
+        #expect(item("録画範囲を隠す", in: items) == nil)
     }
 
     @Test func shownOffersHideInstead() {
         let state = AppState(displays: [uhd]).showing()
         let items = MenuModel.items(for: state)
-        #expect(item("暗幕を隠す", in: items)?.action == .hideGuide)
-        #expect(item("暗幕を表示", in: items) == nil)
+        #expect(item("録画範囲を隠す", in: items)?.action == .hideGuide)
+        #expect(item("録画範囲を表示", in: items) == nil)
     }
 
     @Test func unavailableDisablesShowAndAddsReasonRightBelow() {
         var state = AppState(displays: [builtIn])
         state.outputChoice = .preset(Presets.outputPresets.first { $0.name == "4K" }!)
         let items = MenuModel.items(for: state)
-        let index = items.firstIndex { $0.title == "暗幕を表示" }!
+        let index = items.firstIndex { $0.title == "録画範囲を表示" }!
         #expect(items[index].isEnabled == false)
         #expect(items[index + 1].kind == .reason)
         #expect(items[index + 1].title == "4K は Built-in に収まりません (最大 3024x1964)")
@@ -58,7 +58,7 @@ private func item(_ title: String, in items: [MenuItemDescriptor]) -> MenuItemDe
     @Test func noDisplaysGivesReason() {
         let items = MenuModel.items(for: AppState(displays: []))
         #expect(item("ディスプレイが見つかりません", in: items)?.kind == .reason)
-        #expect(item("暗幕を表示", in: items)?.isEnabled == false)
+        #expect(item("録画範囲を表示", in: items)?.isEnabled == false)
     }
 }
 
@@ -69,7 +69,7 @@ private func item(_ title: String, in items: [MenuItemDescriptor]) -> MenuItemDe
 
         state.notice = Notice(kind: .noDisplays)
         let notices = MenuModel.items(for: state).filter { $0.kind == .notice }
-        #expect(title(notices) == ["⚠ ディスプレイが見つからないため暗幕を隠しました"])
+        #expect(title(notices) == ["⚠ ディスプレイが見つからないため録画範囲を隠しました"])
         #expect(notices.first?.isEnabled == false)
     }
 
@@ -78,7 +78,7 @@ private func item(_ title: String, in items: [MenuItemDescriptor]) -> MenuItemDe
         state.notice = Notice(kind: .noDisplays)
         let items = MenuModel.items(for: state)
         let noticeIndex = items.firstIndex { $0.kind == .notice }!
-        let toggleIndex = items.firstIndex { $0.title == "暗幕を表示" }!
+        let toggleIndex = items.firstIndex { $0.title == "録画範囲を表示" }!
         #expect(noticeIndex < toggleIndex)
     }
 
@@ -141,9 +141,14 @@ private func submenu(_ title: String, in items: [MenuItemDescriptor]) -> [MenuIt
 
     @Test func outputMenuDisablesPresetsThatDoNotFit() {
         let children = submenu("出力サイズ", in: MenuModel.items(for: AppState(displays: [uhd])))
-        #expect(children[0].title == "自動 (3840x2160)")
-        #expect(children[0].isChecked)
-        let byName = Dictionary(uniqueKeysWithValues: children.dropFirst(2).map { ($0.title, $0) })
+        #expect(
+            title(children) == [
+                "HD  1280x720", "FHD  1920x1080", "QHD  2560x1440", "4K  3840x2160",
+                "8K  7680x4320",
+            ])
+        // 起動時の既定は FHD にチェックが付く。
+        #expect(children.filter(\.isChecked).map(\.title) == ["FHD  1920x1080"])
+        let byName = Dictionary(uniqueKeysWithValues: children.map { ($0.title, $0) })
         #expect(byName["4K  3840x2160"]?.isEnabled == true)
         #expect(byName["8K  7680x4320"]?.isEnabled == false)
         #expect(byName["HD  1280x720"]?.isEnabled == true)
@@ -168,7 +173,7 @@ private func submenu(_ title: String, in items: [MenuItemDescriptor]) -> [MenuIt
     }
 
     @Test func dimMenuChecksCurrentLevel() {
-        let children = submenu("暗さ", in: MenuModel.items(for: AppState(displays: [uhd])))
+        let children = submenu("背景の暗さ", in: MenuModel.items(for: AppState(displays: [uhd])))
         #expect(title(children) == ["20%", "35%", "50%", "65%", "80%"])
         #expect(children.map(\.isChecked) == [false, false, true, false, false])
     }
@@ -183,16 +188,16 @@ private func submenu(_ title: String, in items: [MenuItemDescriptor]) -> [MenuIt
     }
 
     @Test func cropValuesAreCopyableWhileHidden() {
-        let rows = values(MenuModel.items(for: AppState(displays: [uhd])))
+        var state = AppState(displays: [uhd])
+        state.outputChoice = .preset(Presets.outputPresets.first { $0.name == "4K" }!)
+        let rows = values(MenuModel.items(for: state))
         #expect(rows.map(\.0) == ["左", "上", "右", "下", "出力サイズ"])
         #expect(rows.map(\.1) == ["0", "0", "0", "0", "3840x2160"])
         #expect(rows.map(\.2) == ["0", "0", "0", "0", "3840x2160"])
     }
 
-    @Test func cropValuesForSmallerOutput() {
-        var state = AppState(displays: [uhd])
-        state.outputChoice = .preset(Presets.outputPresets.first { $0.name == "FHD" }!)
-        let rows = values(MenuModel.items(for: state))
+    @Test func cropValuesForDefaultOutput() {
+        let rows = values(MenuModel.items(for: AppState(displays: [uhd])))
         #expect(rows.map(\.1) == ["960", "540", "960", "540", "1920x1080"])
     }
 

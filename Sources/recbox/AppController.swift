@@ -1,6 +1,6 @@
 import AppKit
 
-/// メニューバーのアイコン・メニュー・暗幕を、`AppState` から導出して動かす薄い層 (spec §11)。
+/// メニューバーのアイコン・メニュー・録画範囲の表示を、`AppState` から導出して動かす薄い層 (spec §11)。
 ///
 /// `NSStatusItem` / `NSMenu` / `NSPanel` に触れるため自動テストの対象外とする (spec §13.2)。
 /// 状態遷移・ガイドの解決・メニュー項目の記述はすべて `AppState` / `MenuModel` の純粋関数が
@@ -134,7 +134,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         case .selectDim(let level):
             state = state.selectingDim(level)
         case .quit:
-            // 暗幕はプロセスとともに消える (spec §5.10)。
+            // 録画範囲の表示はプロセスとともに消える (spec §5.10)。
             NSApp.terminate(nil)
             return
         }
@@ -143,7 +143,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     // MARK: - 状態の反映 (spec §11)
 
-    /// 現在の状態に、暗幕とメニューバーのアイコンを合わせる。状態を変えたら必ずここを通す。
+    /// 現在の状態に、録画範囲の表示とメニューバーのアイコンを合わせる。状態を変えたら必ずここを通す。
     private func apply() {
         applyOverlay()
         applyIcon()
@@ -174,10 +174,10 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch MenuModel.icon(for: state) {
         case .hidden:
             symbol = "rectangle.dashed"
-            description = "RecBox (暗幕を隠しています)"
+            description = "RecBox (録画範囲を隠しています)"
         case .shown:
             symbol = "rectangle.inset.filled"
-            description = "RecBox (暗幕を表示しています)"
+            description = "RecBox (録画範囲を表示しています)"
         case .notice:
             symbol = "exclamationmark.triangle"
             description = "RecBox (通知があります)"
