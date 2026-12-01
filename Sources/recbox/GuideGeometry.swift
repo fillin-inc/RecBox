@@ -8,7 +8,7 @@ import Foundation
 struct DisplayInfo: Equatable {
     /// 構成変更をまたいで対象ディスプレイを同定するための ID (spec §10)。
     let displayID: CGDirectDisplayID
-    /// `--list` の番号 - 1。
+    /// メニューに出す番号 - 1 (除外されなかったディスプレイを 0 から振った値)。
     let index: Int
     /// `NSScreen.localizedName`。
     let name: String
