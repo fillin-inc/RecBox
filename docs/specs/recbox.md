@@ -717,7 +717,7 @@ CLI 版から次を削除する。
 - **タグの制約** — タグは `main` に含まれるコミットにのみ打つ。workflow 側で `git merge-base --is-ancestor` により検証し、含まれない場合は失敗させる
 - **成果物** — `RecBox-<tag>-macos-arm64.zip` (`RecBox.app` を `ditto -c -k --keepParent` で圧縮したもの) と SHA-256 チェックサム。`ditto` を使うのは、`zip` コマンドではバンドルの拡張属性や署名が壊れることがあるため。runner が Apple Silicon のため **arm64 単一アーキテクチャ**であり、universal binary は作らない
 - **署名** — ad-hoc のまま。Developer ID 署名 / notarization は §3 のスコープ外を維持する。このためブラウザ経由でダウンロードすると quarantine 属性が付き、初回起動時に Gatekeeper に止められる
-- **入手手順 (README に記載)** — 既定は `gh release download` で取得し、`ditto -x -k` で `/Applications` に展開する手順とする。`gh` で取得すれば quarantine は付かない。ブラウザで取得した場合の手順として、「まず一度開いて止められる → システム設定 → プライバシーとセキュリティ →『このまま開く』で許可する」流れも併記する (「このまま開く」は一度止められたあとにしか現れないため)
+- **入手手順 (README に記載)** — 公開リポジトリのため、Release ページからブラウザで zip を取得して「アプリケーション」フォルダに置く手順を先に書く。ブラウザで取得すると quarantine 属性が付くため、「まず一度開いて止められる → システム設定 → プライバシーとセキュリティ →『このまま開く』で許可する」流れを併記する (「このまま開く」は一度止められたあとにしか現れないため)。quarantine が付かない方法として、`gh release download` で取得し `ditto -x -k` で `/Applications` に展開する手順も書く
 - **更新手順 (README に記載)** — 起動中の RecBox を終了し、`/Applications/RecBox.app` を削除してから新しい版を展開する。上書き展開すると古いファイルが残り、バンドルの署名と食い違うおそれがあるため
 - **バージョンの正** — `Sources/recbox/Version.swift` の `recboxVersion` を唯一の正とし、**手で更新する**。`Info.plist` の `CFBundleShortVersionString` / `CFBundleVersion` は組み立てスクリプトがこの値で置き換え、メニューのバージョン表示 (§5.2) もこの値を使う
 
