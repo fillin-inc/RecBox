@@ -6,21 +6,15 @@
 
 ## [Unreleased]
 
-### 変更
-
-- アプリ名を `RecBox` から `RecFrame` に変更しました。他社の登録商標「RECBOX」と名前が重なるためです。
-  - アプリは `RecFrame.app`、Release の zip は `RecFrame-<tag>-macos-arm64.zip` になります。
-  - バンドル ID は `com.fillin-inc.RecFrame` になります。
-  - リポジトリ名を `fillin-inc/RecFrame` に変更しました。
-  - 以前の `RecBox.app` は、「アプリケーション」フォルダから削除してください。
-
 ## [1.0.0] - 2026-12-01
 
-CLI の `recbox` を、メニューバーに常駐する Mac アプリ `RecBox.app` に作り替えました。CLI は提供しなくなります。
+CLI の `recbox` を、メニューバーに常駐する Mac アプリ `RecFrame.app` に作り替えました。CLI は提供しなくなります。
+
+名前は `recbox` から `RecFrame` に改めました。他社の登録商標「RECBOX」と重なるためです。改名前の名前で一度公開した v1.0.0 (`RecBox.app`) は取り下げ、同じ内容をこの名前で出し直しています。取り下げ前の版を入れた場合は、`RecBox.app` を「アプリケーション」フォルダから削除してください。
 
 ### 追加
 
-- メニューバーアプリ `RecBox.app` を追加しました。
+- メニューバーアプリ `RecFrame.app` を追加しました。
   - Dock と Cmd-Tab には出ません。
   - 起動直後はアイコンだけを出し、メニューの「録画範囲を表示」で表示します。
 - メニューから次の設定を変えられるようにしました。
@@ -35,14 +29,14 @@ CLI の `recbox` を、メニューバーに常駐する Mac アプリ `RecBox.a
   - そのときは、メニューバーのアイコンとメニューの通知の行で知らせます。
 - 起動中にもう一度アプリを開くと、メニューバーのアイコンからメニューを開くようにしました。
 - アプリのアイコンを追加しました。
-- `scripts/build-app.sh` を追加しました。Xcode なしで `RecBox.app` を組み立て、ad-hoc 署名します。
-- Release に、`RecBox.app` の zip (`RecBox-<tag>-macos-arm64.zip`) と SHA-256 を添付するようにしました。
+- `scripts/build-app.sh` を追加しました。Xcode なしで `RecFrame.app` を組み立て、ad-hoc 署名します。
+- Release に、`RecFrame.app` の zip (`RecFrame-<tag>-macos-arm64.zip`) と SHA-256 を添付するようにしました。
 
 ### 変更
 
 - ライセンスを MIT License に変更しました。
 - 出力サイズの既定を、「ディスプレイに収まる最大の 16:9」から FHD に変えました。
-- リポジトリ名を `fillin-inc/RecBox` に変更しました。
+- リポジトリ名を `fillin-inc/recbox` から `fillin-inc/RecFrame` に変更しました。
 
 ### 削除
 
