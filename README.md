@@ -52,10 +52,11 @@ rm -rf "$dir"
 
 ### SHA-256 の確認
 
-Release には zip と一緒に `.sha256` ファイルも添付されている。同じディレクトリに置いて確認できる。
+Release には zip と一緒に `.sha256` ファイルも添付されている。zip と同じディレクトリに取得して確認できる。
 
 ```sh
-shasum -a 256 -c RecBox-<tag>-macos-arm64.zip.sha256
+gh release download --repo fillin-inc/recbox --pattern 'RecBox-*-macos-arm64.zip*' --dir .
+shasum -a 256 -c RecBox-*-macos-arm64.zip.sha256
 ```
 
 ## 更新
