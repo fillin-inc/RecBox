@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="packaging/AppIcon.png" width="128" height="128" alt="RecBox のアイコン">
+</p>
+
 # RecBox
 
 macOS のディスプレイ上に、物理ピクセル換算で指定サイズ(既定は FHD)の録画領域を可視化するメニューバーアプリ。
@@ -146,6 +150,7 @@ git push origin v<version>
 
 ## 関連文書
 
+- 変更履歴: [`CHANGELOG.md`](CHANGELOG.md)
 - 詳細仕様: [`docs/specs/recbox.md`](docs/specs/recbox.md)
 - エージェント向けガイドライン: [`AGENTS.md`](AGENTS.md)
 
