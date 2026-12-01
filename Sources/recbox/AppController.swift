@@ -10,6 +10,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var state: AppState
     private var statusItem: NSStatusItem?
     private var overlay: OverlayPanel?
+    /// 「ディスプレイ」のサブメニューを開いている間だけ出す番号 (spec §9.4)。録画範囲の表示とは独立。
+    private let identifierPanel = DisplayIdentifierPanel()
+    /// ディスプレイのサブメニューの開閉を受ける delegate。`NSMenu.delegate` は弱参照で、
+    /// サブメニューは開くたびに作り直されるため、ここで強参照を保ち、作り直しのたびに設定する。
+    private let displaySubmenuDelegate = DisplaySubmenuDelegate()
     /// ステータスアイテムに付けるメニュー本体。開く直前に中身を作り直す (spec §11)。
     private let menu = NSMenu()
     /// メニューが開いている (トラッキング中の) 間だけ true。構成変更で閉じるかの判断に使う (spec §10)。
@@ -25,6 +30,8 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         super.init()
         menu.delegate = self
         menu.autoenablesItems = false
+        displaySubmenuDelegate.onOpen = { [weak self] in self?.showDisplayIdentifiers() }
+        displaySubmenuDelegate.onClose = { [weak self] in self?.identifierPanel.hide() }
     }
 
     // MARK: - NSApplicationDelegate
@@ -42,6 +49,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationWillTerminate(_ notification: Notification) {
         displayChangeTimer?.invalidate()
         displayChangeTimer = nil
+        identifierPanel.hide()
         NotificationCenter.default.removeObserver(self)
     }
 
@@ -88,6 +96,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let changed = next != state
         state = next
         apply()
+        // 一覧が変わると、出ている番号は古い一覧のままになる。一覧が同じなら、開いている
+        // サブメニューの番号を消さない。
+        if changed {
+            identifierPanel.hide()
+        }
         // 開いているメニューは古い状態で組まれている。そのままだと古い crop 値をコピーしたり、
         // 外れたディスプレイを選んだりできてしまうため閉じる。`menuDidClose` が呼ばれ、
         // 表示前の通知は残る (spec §5.7)。次に開くときに最新の状態で作り直される。
@@ -107,13 +120,22 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         state = state.menuOpened()
         MenuBuilder.populate(
             menu, with: MenuModel.items(for: state), target: self,
-            action: #selector(menuItemSelected(_:)))
+            action: #selector(menuItemSelected(_:)),
+            displaySubmenuDelegate: displaySubmenuDelegate)
+    }
+
+    /// ディスプレイのサブメニューが開いたとき、メニューの項目と同じ番号を全画面に出す (spec §5.3)。
+    private func showDisplayIdentifiers() {
+        identifierPanel.show(displays: state.displays)
     }
 
     /// 表示済みの通知を消す (spec §5.7)。選んだ項目の操作はこの後に届くため、メニューの中身は
     /// ここで触らず、アイコンだけを更新する。
     func menuDidClose(_ menu: NSMenu) {
         isMenuOpen = false
+        // サブメニューの `menuDidClose` が親より先に (または親だけ) 届く保証はないため、
+        // 親のメニューが閉じたときにも必ず消す (spec §9.4)。
+        identifierPanel.hide()
         state = state.menuClosed()
         apply()
     }
@@ -188,5 +210,23 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         // シンボルが取れない場合でもアイコンが消えて操作できなくならないよう、文字で代える。
         button.title = image == nil ? "RecBox" : ""
         button.setAccessibilityLabel(description)
+    }
+}
+
+/// 「ディスプレイ」のサブメニューの開閉を、`AppController` のクロージャへ橋渡しする (spec §9.4)。
+///
+/// `AppController` は親メニューの delegate を兼ねるため、サブメニュー用は別の型にして
+/// 親の `menuWillOpen` / `menuDidClose` と取り違えないようにする。
+@MainActor
+final class DisplaySubmenuDelegate: NSObject, NSMenuDelegate {
+    var onOpen: () -> Void = {}
+    var onClose: () -> Void = {}
+
+    func menuWillOpen(_ menu: NSMenu) {
+        onOpen()
+    }
+
+    func menuDidClose(_ menu: NSMenu) {
+        onClose()
     }
 }
