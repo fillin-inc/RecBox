@@ -282,9 +282,14 @@ struct AppState: Equatable {
                 next.notice = Notice(kind: .noDisplays)
             }
         case .guide(let newGuide):
-            // crop 値か出力サイズが変わったときだけ通知する。別のディスプレイの抜き差しや、
-            // 描き直しだけで済む変化では通知しない。
-            if let oldGuide, oldGuide.crop != newGuide.crop || oldGuide.size != newGuide.size {
+            // crop 値か物理ピクセルの出力サイズが変わったときだけ通知する。別のディスプレイの
+            // 抜き差しや、ポイント寸法だけが変わる描き直しでは通知しない (`size` 全体は
+            // ポイント寸法を含むため比べない)。
+            if let oldGuide,
+                oldGuide.crop != newGuide.crop
+                    || oldGuide.size.pixelWidth != newGuide.size.pixelWidth
+                    || oldGuide.size.pixelHeight != newGuide.size.pixelHeight
+            {
                 next.notice = Notice(kind: .resolutionChanged(displayName: newGuide.display.name))
             }
         }

@@ -305,6 +305,24 @@ struct AppStateDisplayChangeTests {
         #expect(next.notice == nil)
     }
 
+    @Test("物理解像度と crop 値が同じで、ポイント寸法 (スケール) だけが変わっても通知しない")
+    func scaleOnlyChangeDoesNotNotify() {
+        // 3840x2160 を 1920x1080pt (scale 2) から 3840x2160pt (scale 1) に切り替える。
+        // 出力サイズ (物理ピクセル) と crop 値 (全 0) は変わらず、ポイント寸法だけが変わる。
+        let shown = AppState(displays: [uhd()]).showing()
+        let scaled = DisplayInfo(
+            displayID: 2, index: 1, name: "LG UltraFine",
+            frame: CGRect(x: 1512, y: 0, width: 3840, height: 2160),
+            pixelWidth: 3840, pixelHeight: 2160)
+        let before = shown.resolveGuide().guide
+        let next = shown.applyingDisplayChange([scaled])
+        let after = next.resolveGuide().guide
+        #expect(before?.size != after?.size)
+        #expect(before?.crop == after?.crop)
+        #expect(next.shownDisplayID == 2)
+        #expect(next.notice == nil)
+    }
+
     @Test("無関係なディスプレイの抜き差し・並べ替えでは通知せず表示を続ける")
     func unrelatedChangeDoesNothing() {
         let shown = AppState(displays: [uhd()]).showing()
