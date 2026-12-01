@@ -33,7 +33,7 @@ private リポジトリのため `gh` CLI を使う。`gh` で取得すると qu
 
 ```sh
 dir=$(mktemp -d)
-gh release download --repo fillin-inc/recbox --pattern 'RecBox-*-macos-arm64.zip' --dir "$dir"
+gh release download --repo fillin-inc/RecBox --pattern 'RecBox-*-macos-arm64.zip' --dir "$dir"
 ditto -x -k "$dir"/RecBox-*-macos-arm64.zip /Applications
 rm -rf "$dir"
 ```
@@ -55,7 +55,7 @@ rm -rf "$dir"
 Release には zip と一緒に `.sha256` ファイルも添付されている。zip と同じディレクトリに取得して確認できる。
 
 ```sh
-gh release download --repo fillin-inc/recbox --pattern 'RecBox-*-macos-arm64.zip*' --dir .
+gh release download --repo fillin-inc/RecBox --pattern 'RecBox-*-macos-arm64.zip*' --dir .
 shasum -a 256 -c RecBox-*-macos-arm64.zip.sha256
 ```
 
