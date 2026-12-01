@@ -10,9 +10,10 @@ enum DisplayChoice: Equatable {
 }
 
 /// 出力サイズの選択 (spec §5.4)。
+///
+/// 「自動」(ディスプレイに収まる最大の 16:9) は持たない。大きさが画面と同じになりやすく、
+/// 録画範囲の外側がほとんど暗くならず表示中かどうかが分からないため (spec §5.4 / §22)。
 enum OutputChoice: Equatable {
-    /// 対象ディスプレイに収まる 16:9 の最大サイズ (spec §7.2)。
-    case auto
     case preset(OutputPreset)
 }
 
@@ -38,18 +39,18 @@ struct Notice: Equatable {
     var message: String {
         switch kind {
         case .displayDisconnected(let name):
-            return "\(name) が外れたため暗幕を隠しました"
+            return "\(name) が外れたため録画範囲を隠しました"
         case .noDisplays:
-            return "ディスプレイが見つからないため暗幕を隠しました"
+            return "ディスプレイが見つからないため録画範囲を隠しました"
         case .presetNoLongerFits(let displayName, let presetName):
-            return "\(displayName) の解像度が変わり、\(presetName) が収まらなくなったため暗幕を隠しました"
+            return "\(displayName) の解像度が変わり、\(presetName) が収まらなくなったため録画範囲を隠しました"
         case .resolutionChanged(let displayName):
             return "\(displayName) の解像度が変わりました。OBS のクロップ値を確認してください"
         }
     }
 }
 
-/// 暗幕を表示できない理由 (spec §5.8)。
+/// 録画範囲を表示できない理由 (spec §5.8)。
 enum GuideUnavailableReason: Equatable {
     /// 選んだディスプレイが接続されていない。
     case displayDisconnected(name: String)
@@ -72,7 +73,7 @@ enum GuideUnavailableReason: Equatable {
     }
 }
 
-/// 暗幕を出せるときの、対象ディスプレイ・出力サイズ・crop 値 (spec §11)。
+/// 録画範囲を表示できるときの、対象ディスプレイ・出力サイズ・crop 値 (spec §11)。
 struct ResolvedGuide: Equatable {
     let display: DisplayInfo
     let size: GuideGeometry.Size
@@ -90,7 +91,7 @@ enum GuideResolution: Equatable {
     }
 }
 
-/// アプリの状態 (spec §11)。メニューと暗幕はここから導出する。
+/// アプリの状態 (spec §11)。メニューと録画範囲の表示はここから導出する。
 ///
 /// 状態遷移とガイドの解決はすべて純粋関数 (画面に触れない)。遷移は新しい `AppState` を返し、
 /// 自身を変更しない。
@@ -98,9 +99,9 @@ struct AppState: Equatable {
     /// spec §7.1 の列挙結果。構成変更時だけ更新する。
     var displays: [DisplayInfo]
     var displayChoice: DisplayChoice = .auto
-    var outputChoice: OutputChoice = .auto
+    var outputChoice: OutputChoice = .preset(Presets.defaultOutputPreset)
     var dim: DimLevel = Presets.defaultDimLevel
-    /// 暗幕の表示中だけ非 nil。表示した時点で確定した対象 (spec §6.2 / §10)。
+    /// 録画範囲の表示中だけ非 nil。表示した時点で確定した対象 (spec §6.2 / §10)。
     var shownDisplayID: CGDirectDisplayID?
     /// spec §5.7。表示済みのものはメニューを閉じたら nil になる。
     var notice: Notice?
@@ -109,12 +110,12 @@ struct AppState: Equatable {
         self.displays = displays
     }
 
-    /// 暗幕を表示中か。
+    /// 録画範囲を表示中か。
     var isShown: Bool { shownDisplayID != nil }
 
     // MARK: - ガイドの解決 (spec §11 / §5.8)
 
-    /// 現在の状態から、暗幕を出せるなら対象・出力サイズ・crop 値を、出せないなら理由を返す。
+    /// 現在の状態から、録画範囲を表示できるなら対象・出力サイズ・crop 値を、できないなら理由を返す。
     ///
     /// 対象ディスプレイは、表示中なら固定された `shownDisplayID` (spec §6.2)、隠している間は
     /// `displayChoice` から決める (「自動」は都度 §6.1 で選び直す)。
@@ -141,8 +142,6 @@ struct AppState: Equatable {
 
         let size: GuideGeometry.Size
         switch outputChoice {
-        case .auto:
-            size = GuideGeometry.autoSize(for: target)
         case .preset(let preset):
             guard
                 let fitted = try? GuideGeometry.explicitSize(
@@ -170,7 +169,7 @@ struct AppState: Equatable {
 
     // MARK: - 利用者の操作 (spec §5.3〜§5.5 / §5.9 / §6.2)
 
-    /// 暗幕を表示する。表示できない状態や、すでに表示中なら何もしない。
+    /// 録画範囲を表示する。表示できない状態や、すでに表示中なら何もしない。
     /// 「自動」の対象はこの時点で決めて固定する (spec §6.2)。
     func showing() -> AppState {
         guard !isShown, let guide = resolveGuide().guide else { return self }
@@ -179,7 +178,7 @@ struct AppState: Equatable {
         return next
     }
 
-    /// 暗幕を隠す。通知は変えない。
+    /// 録画範囲を隠す。通知は変えない。
     func hiding() -> AppState {
         var next = self
         next.shownDisplayID = nil
@@ -211,7 +210,7 @@ struct AppState: Equatable {
         return next
     }
 
-    /// 暗さを選ぶ。表示可否には影響しない。
+    /// 背景の暗さを選ぶ。表示可否には影響しない。
     func selectingDim(_ level: DimLevel) -> AppState {
         var next = self
         next.dim = level
@@ -242,7 +241,7 @@ struct AppState: Equatable {
 
     /// ディスプレイ構成の変更 (debounce 後の確定状態) を反映する。
     ///
-    /// 暗幕を隠している間は一覧を更新するだけで通知しない。表示中は spec §10 の表に従う。
+    /// 録画範囲を隠している間は一覧を更新するだけで通知しない。表示中は spec §10 の表に従う。
     func applyingDisplayChange(_ newDisplays: [DisplayInfo]) -> AppState {
         var next = self
         next.displays = newDisplays

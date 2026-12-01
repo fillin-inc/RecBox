@@ -32,15 +32,15 @@ private let presetFHD = Presets.outputPresets.first { $0.name == "FHD" }!
 
 @Suite("AppState: ガイドの解決 (spec §5.8 / §11)")
 struct AppStateGuideResolutionTests {
-    @Test("自動 / 自動 は最大のディスプレイの自動サイズと crop 値を返す")
-    func autoResolvesLargest() {
+    @Test("既定 (ディスプレイ自動 / FHD) は最大のディスプレイの FHD サイズと crop 値を返す")
+    func defaultResolvesFHDOnLargest() {
         let state = AppState(displays: [builtIn(), uhd()])
         guard case .guide(let guide) = state.resolveGuide() else {
             Issue.record("guide を解決できるはず")
             return
         }
         #expect(guide.display.displayID == 2)
-        #expect(guide.size.pixelWidth == 3840 && guide.size.pixelHeight == 2160)
+        #expect(guide.size.pixelWidth == 1920 && guide.size.pixelHeight == 1080)
         #expect(guide.crop == GuideGeometry.cropInsets(for: guide.size, on: guide.display))
     }
 
@@ -99,11 +99,12 @@ struct AppStateGuideResolutionTests {
 
 @Suite("AppState: 利用者の操作")
 struct AppStateUserActionTests {
-    @Test("既定値は 自動 / 自動 / 50% / 非表示 / 通知なし")
+    @Test("既定値は ディスプレイ自動 / FHD / 50% / 非表示 / 通知なし")
     func defaults() {
         let state = AppState(displays: [uhd()])
         #expect(state.displayChoice == .auto)
-        #expect(state.outputChoice == .auto)
+        #expect(state.outputChoice == .preset(Presets.defaultOutputPreset))
+        #expect(Presets.defaultOutputPreset.name == "FHD")
         #expect(state.dim == Presets.defaultDimLevel)
         #expect(state.shownDisplayID == nil)
         #expect(state.notice == nil)
@@ -195,7 +196,7 @@ struct AppStateUserActionTests {
         #expect(next.resolveGuide().guide?.size.pixelWidth == 1920)
     }
 
-    @Test("暗さを選ぶと表示状態を保ったまま値だけ変わる")
+    @Test("背景の暗さを選ぶと表示状態を保ったまま値だけ変わる")
     func selectingDim() {
         let shown = AppState(displays: [uhd()]).showing()
         let level = Presets.dimLevels[0]
@@ -227,13 +228,13 @@ struct AppStateUserActionTests {
 
 @Suite("AppState: 構成変更 (spec §10)")
 struct AppStateDisplayChangeTests {
-    @Test("対象が外れた: 暗幕を隠し、別のディスプレイへ移らず、通知する (自動選択でも)")
+    @Test("対象が外れた: 録画範囲を隠し、別のディスプレイへ移らず、通知する (自動選択でも)")
     func targetDisconnected() {
         let shown = AppState(displays: [builtIn(), uhd()]).showing()
         let next = shown.applyingDisplayChange([builtIn()])
         #expect(next.shownDisplayID == nil)
         #expect(next.notice?.kind == .displayDisconnected(name: "LG UltraFine"))
-        #expect(next.notice?.message == "LG UltraFine が外れたため暗幕を隠しました")
+        #expect(next.notice?.message == "LG UltraFine が外れたため録画範囲を隠しました")
     }
 
     @Test("対象が外れた: 個別選択でも同じ")
@@ -245,16 +246,16 @@ struct AppStateDisplayChangeTests {
         #expect(next.notice?.kind == .displayDisconnected(name: "LG UltraFine"))
     }
 
-    @Test("0 枚になった: 暗幕を隠し、通知する")
+    @Test("0 枚になった: 録画範囲を隠し、通知する")
     func allDisplaysGone() {
         let shown = AppState(displays: [uhd()]).showing()
         let next = shown.applyingDisplayChange([])
         #expect(next.shownDisplayID == nil)
         #expect(next.notice?.kind == .noDisplays)
-        #expect(next.notice?.message == "ディスプレイが見つからないため暗幕を隠しました")
+        #expect(next.notice?.message == "ディスプレイが見つからないため録画範囲を隠しました")
     }
 
-    @Test("収まらなくなった: 暗幕を隠し、通知する")
+    @Test("収まらなくなった: 録画範囲を隠し、通知する")
     func presetNoLongerFits() {
         var state = AppState(displays: [uhd()])
         state.outputChoice = .preset(preset4K)
@@ -274,7 +275,7 @@ struct AppStateDisplayChangeTests {
                 == .presetNoLongerFits(displayName: "LG UltraFine", presetName: "4K"))
         #expect(
             next.notice?.message
-                == "LG UltraFine の解像度が変わり、4K が収まらなくなったため暗幕を隠しました")
+                == "LG UltraFine の解像度が変わり、4K が収まらなくなったため録画範囲を隠しました")
     }
 
     @Test("表示を続けられる: crop 値か出力サイズが変われば通知し、表示は続ける")

@@ -49,7 +49,7 @@ enum GuideGeometry {
         let bottom: Int
     }
 
-    /// `--output` 明示時に指定サイズが対象ディスプレイに収まらなかったときのエラー (spec §7.3)。
+    /// 指定サイズが対象ディスプレイに収まらなかったときのエラー (spec §7.3)。
     struct SizeDoesNotFitError: Error, Equatable, LocalizedError {
         let displayName: String
         let requestedWidth: Int
@@ -64,63 +64,11 @@ enum GuideGeometry {
         }
     }
 
-    /// `--output` 省略時 (auto) のガイドサイズを算出する (spec §7.2)。
-    ///
-    /// auto の 16:9 は物理ピクセル上のアスペクト比として定義する。ポイント上で 16:9 を
-    /// 作ってから X / Y 別々のスケールを掛けると `scaleX != scaleY` のディスプレイで
-    /// 物理出力が 16:9 にならないため、先に物理ピクセルで出力サイズを確定し、その後
-    /// ポイントへ逆換算する。
-    ///
-    /// 丸めは `floor` (切り捨て) を使う。`round` は切り上げ方向に振れるため、
-    /// `rawW` / `rawH` が奇数のとき算出値が画面をはみ出しうる。auto は定義上必ず
-    /// 画面に収まらなければならない。
-    ///
-    /// `rawW` / `rawH` は `min(pxW, pxH * 16 / 9)` の分岐によって一方が整数、
-    /// もう一方が非整数の比になる。非整数側を先に Int 除算で丸めてから他方を
-    /// 再計算すると (`rawH = rawW * 9 / 16` を Int 丸め後の `rawW` から求める等)
-    /// 二重に切り捨てが効いて `floor` 1 回分より値が小さくなることがある
-    /// (例: 3000x1000 で `rawW` を先に 1777 に丸めてから `rawH` を求めると 998 になり、
-    /// 本来の 1000 より小さくなる)。分岐ごとに整数のまま確定する側と、
-    /// 非負数の Int 除算が `floor` と等価であることを利用して安全に丸められる側を
-    /// 分けて計算することで、この二重丸めを避ける。
-    static func autoSize(for display: DisplayInfo) -> Size {
-        let pxW = display.pixelWidth
-        let pxH = display.pixelHeight
-
-        // `pxW <= pxH * 16 / 9` を割り算を使わずに判定する (クロス乗算)。
-        let isWidthConstrained = pxW * 9 <= pxH * 16
-
-        let rawW: Int
-        let rawH: Int
-        if isWidthConstrained {
-            // 幅基準: rawW = pxW (整数のまま確定)。rawH = pxW * 9 / 16 は非負数の
-            // Int 除算が floor と等価なので、そのまま丸めてよい。
-            rawW = pxW
-            rawH = pxW * 9 / 16
-        } else {
-            // 高さ基準: rawH = pxH (整数のまま確定)。rawW = pxH * 16 / 9 も同様に
-            // floor と等価な Int 除算で安全に丸められる。
-            rawW = pxH * 16 / 9
-            rawH = pxH
-        }
-
-        // pixelWidth / pixelHeight は非負なので、Int の除算は floor と等価。
-        let outW = (rawW / 2) * 2
-        let outH = (rawH / 2) * 2
-
-        return Size(
-            pixelWidth: outW,
-            pixelHeight: outH,
-            pointWidth: CGFloat(outW) / display.scaleX,
-            pointHeight: CGFloat(outH) / display.scaleY
-        )
-    }
-
-    /// `--output` 明示時のガイドサイズを算出する (spec §7.3)。
+    /// 出力サイズを指定したときのガイドサイズを算出する (spec §7.3)。
     ///
     /// 収まるかどうかは物理ピクセルで判定する (`outW <= pxW && outH <= pxH`)。
     /// 収まらない場合は `SizeDoesNotFitError` を投げる。エラーに含める最大サイズは、
-    /// `--output` が任意アスペクトを許可する都合上 auto が算出する 16:9 の値ではなく、
+    /// プリセットが 16:9 に限られない都合上、16:9 の値ではなく、
     /// 対象ディスプレイの物理解像度を偶数に切り捨てた値とする。
     static func explicitSize(
         outputWidth: Int,
