@@ -1,56 +1,21 @@
-Proprietary License / プロプライエタリライセンス
+MIT License
 
-Copyright (c) 2026 fillin Inc. (株式会社フィルイン)
-All rights reserved. / 無断複製・転載を禁じます。
+Copyright (c) 2026 fillin Inc.
 
---------------------------------------------------------------------------------
-English
---------------------------------------------------------------------------------
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
 
-This software and its source code, documentation, and related materials
-(collectively, the "Software") are the confidential and proprietary property of
-fillin Inc. ("fillin"). The Software is provided solely for internal use within
-fillin and is not licensed for distribution to, or use by, any third party.
-
-Permitted use:
-  - Use, reproduction, and modification of the Software by officers, employees,
-    and contractors of fillin, solely for fillin's internal business purposes.
-
-Prohibited without prior written permission from fillin:
-  - Distribution, sublicensing, sale, lease, or any other transfer of the
-    Software to any third party, in source or binary form.
-  - Public disclosure or publication of the Software, in whole or in part.
-  - Removal or alteration of this notice or any copyright notice.
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL FILLIN BE LIABLE
-FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR
-THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-
---------------------------------------------------------------------------------
-日本語
---------------------------------------------------------------------------------
-
-本ソフトウェア、ならびにそのソースコード、ドキュメントおよび関連資料 (以下
-「本ソフトウェア」) は、株式会社フィルイン (以下「当社」) の機密情報かつ独占的
-財産です。本ソフトウェアは当社内での利用のみを目的として提供されるものであり、
-第三者への配布および第三者による利用は許諾されていません。
-
-許諾される行為:
-  - 当社の役員、従業員および業務委託先が、当社の社内業務の目的においてのみ、
-    本ソフトウェアを使用、複製および改変すること。
-
-当社の事前の書面による許可なく禁止される行為:
-  - ソースコード形式かバイナリ形式かを問わず、本ソフトウェアを第三者へ配布、
-    再許諾、販売、貸与その他の方法で移転すること。
-  - 本ソフトウェアの全部または一部を公開または公表すること。
-  - 本通知および著作権表示を削除または改変すること。
-
-本ソフトウェアは現状有姿で提供され、明示黙示を問わず、商品性、特定目的への
-適合性および権利非侵害を含むいかなる保証も伴いません。当社は、契約行為、
-不法行為その他を問わず、本ソフトウェアまたはその使用その他の取り扱いに起因
-または関連して生じるいかなる請求、損害その他の責任も負いません。
-
-本ライセンスの日本語版と英語版との間に齟齬がある場合は、日本語版が優先します。
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

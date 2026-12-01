@@ -149,6 +149,6 @@ git push origin v<version>
 
 ## ライセンス
 
-Copyright (c) 2026 株式会社フィルイン (fillin Inc.) All rights reserved.
+[MIT License](LICENSE) で公開しています。
 
-社内利用限定のプロプライエタリソフトウェアです。詳細は [`LICENSE`](LICENSE) を参照してください。
+Copyright (c) 2026 fillin Inc.
