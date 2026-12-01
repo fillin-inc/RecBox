@@ -28,7 +28,7 @@ OBS ではディスプレイ全体をキャプチャし、本アプリが示す�
 - CI: GitHub Actions(`.github/workflows/ci.yml`、`macos-26` runner で lint → build → test → .app の組み立て)。`release.yml` が `v*` タグから Release を発行
 - 外部依存: なし(テスト / lint もツールチェーン同梱のものだけを使い、package 依存は増やさない)
 - 成果物: `RecBox.app`(`scripts/build-app.sh` が `.build/RecBox.app` に組み立てる。中の実行ファイルは 1 つ、ad-hoc 署名)。配布は `v*` タグ push で `release.yml` が zip を GitHub Release に添付する
-- ライセンス: プロプライエタリ(社内利用限定、`LICENSE` を参照)
+- ライセンス: MIT(`LICENSE` を参照)
 
 ## ビルド・開発コマンド
 
