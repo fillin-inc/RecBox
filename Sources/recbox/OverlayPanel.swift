@@ -2,7 +2,7 @@ import AppKit
 import CoreGraphics
 import QuartzCore
 
-/// 暗幕付きのオーバーレイを 1 枚のディスプレイに表示する薄いブリッジ層 (spec §9)。
+/// 背景を暗くするオーバーレイを 1 枚のディスプレイに表示する薄いブリッジ層 (spec §9)。
 ///
 /// 実ディスプレイと GUI セッションに依存するため自動テストの対象外とする (spec §13.2)。
 /// 位置とサイズの算出は `GuideGeometry` の純粋関数に委ね、この型は AppKit / CoreAnimation
@@ -30,10 +30,12 @@ final class OverlayPanel {
         panel.hasShadow = false
         // 背面アプリをクリック・スクロール・ドラッグできるようにする。
         panel.ignoresMouseEvents = true
-        panel.level = .screenSaver
+        // メニュー (`.popUpMenu`) の 1 段下。RecBox 自身のメニューを背景の上に描かせるため
+        // (spec §9.1)。通常のウィンドウ・メニューバーよりは上になる。
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
-        // NSPanel の `hidesOnDeactivate` は既定で true。アクティブになれない `.prohibited`
-        // ポリシー (spec §9.3) では他アプリを操作した瞬間にオーバーレイが消えてしまうため、
+        // NSPanel の `hidesOnDeactivate` は既定で true。アクティブにならないメニューバー
+        // アプリ (spec §9.3) では他アプリを操作した瞬間にオーバーレイが消えてしまうため、
         // 明示的に切る。
         panel.hidesOnDeactivate = false
         // ガイドは中央固定で任意位置への移動はできない (spec §16)。
@@ -54,20 +56,25 @@ final class OverlayPanel {
 
     /// オーバーレイを表示する (spec §9.1)。
     ///
-    /// `.prohibited` ポリシーではアプリがキーウィンドウを持てず `makeKeyAndOrderFront(_:)`
-    /// では表示されないため、`orderFrontRegardless()` を使う。
+    /// メニューバーアプリは通常アクティブにならず `makeKeyAndOrderFront(_:)` では前面に出ない
+    /// ため、`orderFrontRegardless()` を使う。
     func show() {
         panel.orderFrontRegardless()
         // 画面に出た後のウィンドウは対象ディスプレイの backing scale を確定して持つ。手で
         // 生成した `CAShapeLayer` の `contentsScale` はこれに追随することを明示しておく。
-        // 既定の 1.0 のままだと Retina で暗幕のエッジが 1 ポイント幅にアンチエイリアスされ、
-        // crop 値が奇数のときに録画領域へ暗幕が 1px 混入しうるため (spec §9.2)。
+        // 既定の 1.0 のままだと Retina で背景のエッジが 1 ポイント幅にアンチエイリアスされ、
+        // crop 値が奇数のときに録画領域へ背景が 1px 混入しうるため (spec §9.2)。
         maskLayer.contentsScale = panel.backingScaleFactor
     }
 
-    /// ディスプレイ構成変更後の再計算結果を反映する (spec §10)。
+    /// オーバーレイを隠す (spec §9.1)。パネルは破棄せず、次の `update(...)` で再利用する。
+    func hide() {
+        panel.orderOut(nil)
+    }
+
+    /// 設定変更・構成変更後の再計算結果を反映し、隠れていれば表示し直す (spec §5.9 / §10)。
     ///
-    /// 暗幕のパスだけでなくパネルのフレームも毎回設定し直す。対象ディスプレイの解像度が
+    /// 背景のパスだけでなくパネルのフレームも毎回設定し直す。対象ディスプレイの解像度が
     /// 変わった場合はもちろん、ディスプレイの並べ替えでグローバル座標上の原点だけが動く
     /// 場合もあり、フレームを据え置くとオーバーレイが対象ディスプレイからずれるため。
     ///
@@ -77,7 +84,8 @@ final class OverlayPanel {
     func update(
         display: DisplayInfo,
         size: GuideGeometry.Size,
-        crop: GuideGeometry.CropInsets
+        crop: GuideGeometry.CropInsets,
+        dim: Double
     ) {
         panel.setFrame(display.frame, display: true)
         CATransaction.begin()
@@ -85,6 +93,7 @@ final class OverlayPanel {
         if let contentView = panel.contentView {
             maskLayer.frame = contentView.bounds
         }
+        maskLayer.fillColor = NSColor.black.withAlphaComponent(CGFloat(dim)).cgColor
         maskLayer.path = Self.maskPath(display: display, size: size, crop: crop)
         CATransaction.commit()
         // 対象ディスプレイが外れた直後は、パネルが表示先を失って画面から降りていることが
@@ -93,16 +102,12 @@ final class OverlayPanel {
         maskLayer.contentsScale = panel.backingScaleFactor
     }
 
-    /// パネルが実際に画面に出ているか。`.prohibited` から `.accessory` へのフォールバックが
-    /// 必要かどうかの判定に使う (spec §9.3)。
-    var isVisible: Bool { panel.isVisible }
-
     /// 画面全体の矩形から録画領域を抜いた even-odd fill 用のパスを組み立てる (spec §9.2)。
     ///
     /// 穴 (`holeRect`) はウィンドウローカル座標で与え、値は spec §8 の crop 値から逆算する。
     /// §7 のポイント値から直接作らないのは、物理ピクセル数が奇数のディスプレイでガイド端が
-    /// 半ピクセル位置に来て、暗幕のエッジと crop 境界が 0.5px ずれるためである。ずれると
-    /// crop 領域に暗幕が混入し、録画の端に薄い暗線が出る。整数の crop 値から逆算すれば
+    /// 半ピクセル位置に来て、背景のエッジと crop 境界が 0.5px ずれるためである。ずれると
+    /// crop 領域に背景が混入し、録画の端に薄い暗線が出る。整数の crop 値から逆算すれば
     /// 定義上ずれない。
     ///
     /// `y` に `bottom` を使うのは AppKit が下原点だからで、spec §8 が `bottomDistance` を

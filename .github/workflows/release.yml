@@ -39,17 +39,23 @@ jobs:
       - name: test
         run: swift test
 
-      - name: build
-        run: swift build -c release
+      - name: .app の組み立て
+        run: scripts/build-app.sh
 
       - name: アーカイブを作成
         run: |
-          name="recbox-${GITHUB_REF_NAME}-macos-$(uname -m)"
-          mkdir -p dist
-          cp .build/release/recbox LICENSE README.md dist/
-          tar -czf "${name}.tar.gz" -C dist .
-          shasum -a 256 "${name}.tar.gz" > "${name}.tar.gz.sha256"
-          echo "ASSET=${name}.tar.gz" >> "$GITHUB_ENV"
+          # runner は Apple Silicon のため arm64 単一アーキテクチャになる (spec §21)。
+          name="RecBox-${GITHUB_REF_NAME}-macos-arm64"
+          # zip コマンドではバンドルの拡張属性や署名が壊れることがあるため ditto を使う。
+          ditto -c -k --keepParent .build/RecBox.app "${name}.zip"
+          shasum -a 256 "${name}.zip" > "${name}.zip.sha256"
+          echo "ASSET=${name}.zip" >> "$GITHUB_ENV"
+
+      - name: zip の展開後に署名を検証
+        run: |
+          verify_dir=$(mktemp -d)
+          ditto -x -k "$ASSET" "$verify_dir"
+          codesign --verify --strict --verbose=2 "$verify_dir/RecBox.app"
 
       - name: Release を作成
         env:
