@@ -31,3 +31,14 @@ jobs:
 
       - name: test
         run: swift test
+
+      - name: .app の組み立て
+        run: scripts/build-app.sh
+
+      - name: .app の Info.plist を検証
+        run: |
+          app=.build/RecBox.app
+          expected_version=$(sed -n 's/^let recboxVersion = "\(.*\)"$/\1/p' Sources/recbox/Version.swift)
+          [ "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "com.fillin-inc.RecBox" ]
+          [ "$(plutil -extract LSUIElement raw "$app/Contents/Info.plist")" = "true" ]
+          [ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$expected_version" ]
