@@ -8,19 +8,28 @@ import AppKit
 enum MenuBuilder {
     /// `menu` の中身を `items` で作り直す。選べる項目は `target` の `action` を呼び、
     /// 選んだ操作は `NSMenuItem.representedObject` に `MenuAction` で載せる。
+    ///
+    /// メニューは開くたびに作り直されサブメニューも新しくなるため、`identifiesDisplays` の
+    /// サブメニューには作るたびに `displaySubmenuDelegate` を設定する。`NSMenu.delegate` は
+    /// 弱参照なので、呼び出し側が delegate を強参照で保つ。
     static func populate(
-        _ menu: NSMenu, with items: [MenuItemDescriptor], target: AnyObject, action: Selector
+        _ menu: NSMenu, with items: [MenuItemDescriptor], target: AnyObject, action: Selector,
+        displaySubmenuDelegate: NSMenuDelegate? = nil
     ) {
         menu.removeAllItems()
         // 項目の有効 / 無効は記述のとおりにする (responder chain に探させない)。
         menu.autoenablesItems = false
         for descriptor in items {
-            menu.addItem(makeItem(descriptor, target: target, action: action))
+            menu.addItem(
+                makeItem(
+                    descriptor, target: target, action: action,
+                    displaySubmenuDelegate: displaySubmenuDelegate))
         }
     }
 
     private static func makeItem(
-        _ descriptor: MenuItemDescriptor, target: AnyObject, action: Selector
+        _ descriptor: MenuItemDescriptor, target: AnyObject, action: Selector,
+        displaySubmenuDelegate: NSMenuDelegate?
     ) -> NSMenuItem {
         switch descriptor.kind {
         case .separator:
@@ -28,7 +37,12 @@ enum MenuBuilder {
         case .submenu(let children):
             let item = NSMenuItem(title: descriptor.title, action: nil, keyEquivalent: "")
             let submenu = NSMenu(title: descriptor.title)
-            populate(submenu, with: children, target: target, action: action)
+            populate(
+                submenu, with: children, target: target, action: action,
+                displaySubmenuDelegate: displaySubmenuDelegate)
+            if descriptor.identifiesDisplays {
+                submenu.delegate = displaySubmenuDelegate
+            }
             item.submenu = submenu
             item.isEnabled = descriptor.isEnabled
             return item

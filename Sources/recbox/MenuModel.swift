@@ -34,6 +34,9 @@ struct MenuItemDescriptor: Equatable, Sendable {
     var isEnabled = true
     /// 選んだときの操作。操作の無い項目は `nil`。
     var action: MenuAction?
+    /// サブメニューを開いている間、各ディスプレイに番号を出すか (spec §5.3 / §9.4)。
+    /// ディスプレイのサブメニューだけが `true`。
+    var identifiesDisplays = false
 
     static let separator = MenuItemDescriptor(title: "", kind: .separator, isEnabled: false)
 }
@@ -128,7 +131,7 @@ enum MenuModel {
 
         let autoTitle: String
         if let largest = DisplayResolver.autoSelect(from: state.displays) {
-            autoTitle = "自動 (最大: \(largest.name))"
+            autoTitle = "自動 (最大: \(numberedName(largest)))"
         } else {
             autoTitle = "自動"
         }
@@ -151,7 +154,7 @@ enum MenuModel {
             children.append(
                 MenuItemDescriptor(
                     title:
-                        "\(display.index + 1). \(display.name)  \(display.pixelWidth)x\(display.pixelHeight)",
+                        "\(numberedName(display))  \(display.pixelWidth)x\(display.pixelHeight)",
                     isChecked: isSelected, action: .selectDisplay(choice)))
         }
 
@@ -160,7 +163,19 @@ enum MenuModel {
             children.append(
                 MenuItemDescriptor(title: "\(name) (未接続)", isChecked: true, isEnabled: false))
         }
-        return MenuItemDescriptor(title: "ディスプレイ", kind: .submenu(children))
+        return MenuItemDescriptor(
+            title: "ディスプレイ", kind: .submenu(children), identifiesDisplays: true)
+    }
+
+    /// ディスプレイの識別番号 (1 始まり)。メニューの項目と、各画面に出す番号 (spec §5.3) で
+    /// 同じ値を使う。
+    static func displayNumber(of display: DisplayInfo) -> Int {
+        display.index + 1
+    }
+
+    /// `<番号>: <名前>`。メニューの項目名に使う (spec §5.3)。
+    static func numberedName(_ display: DisplayInfo) -> String {
+        "\(displayNumber(of: display)): \(display.name)"
     }
 
     /// 出力サイズのサブメニュー (spec §5.4)。収まらないプリセットは無効にする。

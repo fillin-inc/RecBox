@@ -104,11 +104,30 @@ private func submenu(_ title: String, in items: [MenuItemDescriptor]) -> [MenuIt
         let children = submenu("ディスプレイ", in: items)
         #expect(
             title(children) == [
-                "自動 (最大: LG UltraFine)", "",
-                "1. Built-in  3024x1964", "2. LG UltraFine  3840x2160",
+                "自動 (最大: 2: LG UltraFine)", "",
+                "1: Built-in  3024x1964", "2: LG UltraFine  3840x2160",
             ])
         #expect(children[0].isChecked)
         #expect(children[2].action == .selectDisplay(.display(id: 1, name: "Built-in")))
+    }
+
+    @Test func onlyDisplaySubmenuIdentifiesDisplays() {
+        let items = MenuModel.items(for: AppState(displays: [builtIn, uhd]))
+        let flagged = items.filter(\.identifiesDisplays).map(\.title)
+        #expect(flagged == ["ディスプレイ"])
+    }
+
+    @Test func displayNumberIsIndexPlusOneAndMatchesMenuItem() {
+        #expect(MenuModel.displayNumber(of: builtIn) == 1)
+        #expect(MenuModel.displayNumber(of: uhd) == 2)
+        #expect(MenuModel.numberedName(uhd) == "2: LG UltraFine")
+    }
+
+    @Test func disconnectedItemHasNoNumber() {
+        var state = AppState(displays: [uhd])
+        state.displayChoice = .display(id: 9, name: "Dell")
+        let last = submenu("ディスプレイ", in: MenuModel.items(for: state)).last!
+        #expect(last.title == "Dell (未接続)")
     }
 
     @Test func selectedDisplayIsChecked() {
