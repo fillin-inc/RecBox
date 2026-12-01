@@ -47,7 +47,7 @@ CLI 版には次の不便があった。アプリ化はこの 3 点を解消す�
 - 出力サイズの数値直接入力 (`WxH`)。自動とプリセットのみ選べる (§5.4)
 - 背景の暗さの連続値指定。5 段階から選ぶ (§5.5)
 - OBS との直接連携 (obs-websocket によるクロップ値の自動設定)。§23 で今後の検討とする
-- アプリ本体のアイコン (`AppIcon`)。初版では持たず、macOS の汎用アイコンで表示される
+- Icon Composer 形式 (`.icon`) のアイコン。Xcode を使わない方針のため、`.icns` を使う (§14.2)
 - 仮想ディスプレイの作成、`CGVirtualDisplay` などの非公開 API
 - 他アプリのウィンドウを自プロセス内に埋め込む機能
 - ガイド領域のドラッグ移動 (常に中央固定)
@@ -490,8 +490,9 @@ target 名は `recbox` のまま変えない。`.app` 内の実行ファイル�
 2. `.build/RecBox.app/Contents/MacOS/RecBox` に実行ファイルをコピーする
 3. `packaging/Info.plist` を `.build/RecBox.app/Contents/Info.plist` にコピーし、`CFBundleShortVersionString` と `CFBundleVersion` を `Sources/recbox/Version.swift` の `recboxVersion` で置き換える (`plutil -replace`)
 4. `LICENSE` を `Contents/Resources/` にコピーする
-5. `codesign --force --sign - .build/RecBox.app` でバンドル全体を ad-hoc 署名する
-6. `plutil -lint` と `codesign --verify` で検証する
+5. `packaging/AppIcon.png` (1024x1024) から `sips` で 16 / 32 / 128 / 256 / 512 とそれぞれの @2x の画像を作って `.build/AppIcon.iconset` に置き、`iconutil -c icns` で `Contents/Resources/AppIcon.icns` を作る (一時ファイルは `.build` の下に置き、毎回作り直す)
+6. `codesign --force --sign - .build/RecBox.app` でバンドル全体を ad-hoc 署名する (アイコンを入れたあとに署名する)
+7. `plutil -lint` と `codesign --verify` で検証する
 
 `packaging/Info.plist` に置くキー:
 
@@ -500,11 +501,14 @@ target 名は `recbox` のまま変えない。`.app` 内の実行ファイル�
 | `CFBundleIdentifier` | `com.fillin-inc.RecBox` |
 | `CFBundleName` / `CFBundleDisplayName` | `RecBox` |
 | `CFBundleExecutable` | `RecBox` |
+| `CFBundleIconFile` | `AppIcon` (`Contents/Resources/AppIcon.icns` を指す) |
 | `CFBundlePackageType` | `APPL` |
 | `CFBundleShortVersionString` / `CFBundleVersion` | スクリプトが `recboxVersion` で置き換える |
 | `LSMinimumSystemVersion` | `26.0` |
 | `LSUIElement` | `true` |
 | `NSHumanReadableCopyright` | `LICENSE` に合わせる |
+
+元の画像 `packaging/AppIcon.png` は `scripts/make-icon.swift` (AppKit / CoreGraphics) で描き、生成済みの PNG をコミットする (CI では実行しない)。見た目を変えるときは、スクリプトを直して PNG を作り直すか、PNG を差し替えるだけでよい。macOS 26 で灰色の枠に入れられないよう、余白を作らずキャンバス全体を角丸四角にする (従来の Big Sur 向けの約 824px の枠と余白は使わない。最小の対応 OS が macOS 26 のため、古い OS での見かけの大きさは考えない)。デザインは、紺のグラデーションの角丸四角に、録画範囲を示す白い点線の四角を大きく置き、その外側を少し暗くしたもの。仮のアイコンである。
 
 バンドル全体を署名し直すのは、実行ファイル単体の ad-hoc 署名 (リンカが付けるもの) だけでは `Info.plist` を含むバンドルが封印されず、起動時の検証で扱いが不安定になるためである。
 
@@ -554,9 +558,11 @@ recbox/
 ├── docs/
 │   └── specs/recbox.md          # 本仕様
 ├── packaging/
-│   └── Info.plist               # .app の Info.plist (バージョンは組み立て時に置き換える)
+│   ├── Info.plist               # .app の Info.plist (バージョンは組み立て時に置き換える)
+│   └── AppIcon.png              # アプリのアイコンの元の画像 (1024x1024。make-icon.swift で生成)
 ├── scripts/
-│   └── build-app.sh             # .app の組み立てと ad-hoc 署名 (§14.2)
+│   ├── build-app.sh             # .app の組み立てと ad-hoc 署名 (§14.2)
+│   └── make-icon.swift          # AppIcon.png を描く (AppKit / CoreGraphics。CI では実行しない)
 ├── Sources/recbox/
 │   ├── main.swift               # エントリポイント (NSApplication の起動のみ)
 │   ├── AppController.swift      # NSStatusItem / 通知監視 / 状態の反映 (薄い層)
@@ -601,6 +607,7 @@ CLI 版から次を削除する。
 - Dock にアイコンが出ない (起動の瞬間も含む)。Cmd-Tab の一覧にも出ない
 - 起動中にもう一度 `RecBox.app` を開いても、メニューバーのアイコンが 2 つにならず、そのアイコンの位置にメニューが開く (§5.11)
 - 上の操作のあとも、直前に操作していたアプリが最前面のまま残る (§5.11)
+- Finder とアプリケーションフォルダで、`RecBox.app` に RecBox のアイコンが出る (灰色の枠に入っていない)
 - 「RecBox を終了」で背景とアイコンが消え、プロセスが終了する
 - 録画範囲の表示中に `kill <pid>` (SIGTERM) で終了しても、背景が画面に残らない
 
@@ -674,7 +681,7 @@ CLI 版から次を削除する。
 - `swift build -c release` が Xcode なしで成功する
 - `swift test` が通る (§14.3 の対象範囲)
 - `scripts/build-app.sh` が Xcode なしで `RecBox.app` を作り、`codesign --verify` と `plutil -lint` が通る
-- 作られた `RecBox.app` の `Info.plist` で、`CFBundleIdentifier` が `com.fillin-inc.RecBox`、`LSUIElement` が `true`、`CFBundleShortVersionString` が `recboxVersion` と一致する (`plutil -extract` で確認する)
+- 作られた `RecBox.app` の `Info.plist` で、`CFBundleIdentifier` が `com.fillin-inc.RecBox`、`LSUIElement` が `true`、`CFBundleShortVersionString` が `recboxVersion` と一致し、`CFBundleIconFile` が `AppIcon` で、`Contents/Resources/AppIcon.icns` がある (`plutil -extract` で確認する)
 - GitHub Actions の CI が green になる
 
 ### 動作 (§17 の手動テストで確認する)
@@ -745,7 +752,7 @@ CLI 版から次を削除する。
 | クロップ値のコピー | メニュー内の埋め込みビューにコピーボタンを並べる | 通常のメニュー項目: クリックでメニューが閉じ、4 回開き直すことになる。別ウィンドウ: 「メニュー形式」から外れ、ウィンドウの管理が増える。obs-websocket: OBS 側の設定が必要で範囲が大きく広がる (§23) |
 | 状態の持ち方 | `AppState` 1 か所に集約し、メニューは開くたびに作り直す | メニュー項目のチェック状態を正とする: 状態がメニューの各所に散らばり、構成変更のたびにメニューと背景を同期する処理が要る。テストもしにくい |
 | ビルド | SwiftPM + 組み立てスクリプト | Xcode プロジェクト: CommandLineTools だけで完結する現行の方針を崩す。Xcode でしかできない処理 (Asset Catalog など) を必要としない |
-| アプリ本体のアイコン | 初版では持たない | アイコンを用意する: メニューバー型で目にする機会が少なく、ビルドにアイコン変換の工程が増える |
+| アプリ本体のアイコン | `.icns` を持つ。元の PNG をコードで描き、`sips` と `iconutil` で変換する | アイコンなし: アプリケーションフォルダで汎用アイコンになり見分けにくい。Icon Composer 形式 (`.icon`) / アセットカタログ: Xcode が要り、CommandLineTools だけで完結する方針を崩す |
 | バンドル ID | `com.fillin-inc.RecBox` | — (GitHub の組織名から作る慣例に従う。配布後に変えると別アプリ扱いになるため、ここで固定する) |
 
 状態の持ち方 (`AppState` への集約) は、構造の比較基準に照らすと次のとおり。

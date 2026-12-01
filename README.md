@@ -122,6 +122,8 @@ scripts/build-app.sh                                 # .build/RecBox.app を組�
 
 自動テストの対象は画面を必要としない純粋な計算(サイズ算出 / crop 値算出 / 状態遷移 / メニューの組み立て)に限定している。メニューバーのアイコンとメニュー、オーバーレイ描画、ディスプレイ解決は [`docs/specs/recbox.md`](docs/specs/recbox.md) の「17. 手動テスト項目」を実機で確認する。
 
+アプリのアイコンは `packaging/AppIcon.png`(1024x1024)から `scripts/build-app.sh` が `.icns` を作って組み込む。アイコンを差し替えるときは、`packaging/AppIcon.png` を置き換えるか、`scripts/make-icon.swift` を直して `swift scripts/make-icon.swift` で作り直し、生成した PNG をコミットする(CI ではスクリプトを実行しない)。
+
 `swift format lint` / `swift build -c release` / `swift test` / `scripts/build-app.sh` は GitHub Actions([`.github/workflows/ci.yml`](.github/workflows/ci.yml))でも実行される。
 
 ### リリース
