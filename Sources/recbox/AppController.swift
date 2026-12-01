@@ -96,8 +96,11 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let changed = next != state
         state = next
         apply()
-        // 番号は古いディスプレイ一覧のまま出ている。メニューが閉じる/閉じないに関わらず消す。
-        identifierPanel.hide()
+        // 一覧が変わると、出ている番号は古い一覧のままになる。一覧が同じなら、開いている
+        // サブメニューの番号を消さない。
+        if changed {
+            identifierPanel.hide()
+        }
         // 開いているメニューは古い状態で組まれている。そのままだと古い crop 値をコピーしたり、
         // 外れたディスプレイを選んだりできてしまうため閉じる。`menuDidClose` が呼ばれ、
         // 表示前の通知は残る (spec §5.7)。次に開くときに最新の状態で作り直される。
