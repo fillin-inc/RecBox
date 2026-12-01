@@ -112,6 +112,24 @@ enum DisplayResolver {
         return result
     }
 
+    /// 自動選択 (spec §6.1) の純粋関数。テスト対象 (§13.2)。
+    ///
+    /// 物理ピクセル数 (`pxW * pxH`) が最大のものを選び、同点なら `index` が小さいものを選ぶ。
+    /// ディスプレイが 1 枚もなければ `nil`。CLI の `select` とアプリの `AppState` の両方から使う。
+    static func autoSelect(from displays: [DisplayInfo]) -> DisplayInfo? {
+        guard var best = displays.first else { return nil }
+        for display in displays.dropFirst() {
+            let bestPixels = best.pixelWidth * best.pixelHeight
+            let displayPixels = display.pixelWidth * display.pixelHeight
+            if displayPixels > bestPixels
+                || (displayPixels == bestPixels && display.index < best.index)
+            {
+                best = display
+            }
+        }
+        return best
+    }
+
     /// `[DisplayInfo]` と `--display` の値から 1 枚を選ぶ純粋関数 (spec §6)。テスト対象 (§13.2)。
     ///
     /// `displayArgument` が `nil` なら自動選択 (spec §6.1): 物理ピクセル数 (`pxW * pxH`) が
@@ -127,15 +145,9 @@ enum DisplayResolver {
         guard !displays.isEmpty else { return .failure(.noDisplays) }
 
         guard let raw = displayArgument else {
-            var best = displays[0]
-            for display in displays.dropFirst() {
-                let bestPixels = best.pixelWidth * best.pixelHeight
-                let displayPixels = display.pixelWidth * display.pixelHeight
-                if displayPixels > bestPixels
-                    || (displayPixels == bestPixels && display.index < best.index)
-                {
-                    best = display
-                }
+            // `displays` が非空のため `autoSelect` は必ず値を返す。
+            guard let best = autoSelect(from: displays) else {
+                return .failure(.noDisplays)
             }
             return .success(best)
         }
