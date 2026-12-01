@@ -30,10 +30,12 @@ final class OverlayPanel {
         panel.hasShadow = false
         // 背面アプリをクリック・スクロール・ドラッグできるようにする。
         panel.ignoresMouseEvents = true
-        panel.level = .screenSaver
+        // メニュー (`.popUpMenu`) の 1 段下。RecBox 自身のメニューを暗幕の上に描かせるため
+        // (spec §9.1)。通常のウィンドウ・メニューバーよりは上になる。
+        panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]
-        // NSPanel の `hidesOnDeactivate` は既定で true。アクティブになれない `.prohibited`
-        // ポリシー (spec §9.3) では他アプリを操作した瞬間にオーバーレイが消えてしまうため、
+        // NSPanel の `hidesOnDeactivate` は既定で true。アクティブにならないメニューバー
+        // アプリ (spec §9.3) では他アプリを操作した瞬間にオーバーレイが消えてしまうため、
         // 明示的に切る。
         panel.hidesOnDeactivate = false
         // ガイドは中央固定で任意位置への移動はできない (spec §16)。
@@ -54,8 +56,8 @@ final class OverlayPanel {
 
     /// オーバーレイを表示する (spec §9.1)。
     ///
-    /// `.prohibited` ポリシーではアプリがキーウィンドウを持てず `makeKeyAndOrderFront(_:)`
-    /// では表示されないため、`orderFrontRegardless()` を使う。
+    /// メニューバーアプリは通常アクティブにならず `makeKeyAndOrderFront(_:)` では前面に出ない
+    /// ため、`orderFrontRegardless()` を使う。
     func show() {
         panel.orderFrontRegardless()
         // 画面に出た後のウィンドウは対象ディスプレイの backing scale を確定して持つ。手で
@@ -65,7 +67,12 @@ final class OverlayPanel {
         maskLayer.contentsScale = panel.backingScaleFactor
     }
 
-    /// ディスプレイ構成変更後の再計算結果を反映する (spec §10)。
+    /// オーバーレイを隠す (spec §9.1)。パネルは破棄せず、次の `update(...)` で再利用する。
+    func hide() {
+        panel.orderOut(nil)
+    }
+
+    /// 設定変更・構成変更後の再計算結果を反映し、隠れていれば表示し直す (spec §5.9 / §10)。
     ///
     /// 暗幕のパスだけでなくパネルのフレームも毎回設定し直す。対象ディスプレイの解像度が
     /// 変わった場合はもちろん、ディスプレイの並べ替えでグローバル座標上の原点だけが動く
@@ -77,7 +84,8 @@ final class OverlayPanel {
     func update(
         display: DisplayInfo,
         size: GuideGeometry.Size,
-        crop: GuideGeometry.CropInsets
+        crop: GuideGeometry.CropInsets,
+        dim: Double
     ) {
         panel.setFrame(display.frame, display: true)
         CATransaction.begin()
@@ -85,6 +93,7 @@ final class OverlayPanel {
         if let contentView = panel.contentView {
             maskLayer.frame = contentView.bounds
         }
+        maskLayer.fillColor = NSColor.black.withAlphaComponent(CGFloat(dim)).cgColor
         maskLayer.path = Self.maskPath(display: display, size: size, crop: crop)
         CATransaction.commit()
         // 対象ディスプレイが外れた直後は、パネルが表示先を失って画面から降りていることが
@@ -92,10 +101,6 @@ final class OverlayPanel {
         panel.orderFrontRegardless()
         maskLayer.contentsScale = panel.backingScaleFactor
     }
-
-    /// パネルが実際に画面に出ているか。`.prohibited` から `.accessory` へのフォールバックが
-    /// 必要かどうかの判定に使う (spec §9.3)。
-    var isVisible: Bool { panel.isVisible }
 
     /// 画面全体の矩形から録画領域を抜いた even-odd fill 用のパスを組み立てる (spec §9.2)。
     ///
