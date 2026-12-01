@@ -7,7 +7,7 @@
 OBS で画面の一部だけを録画するときに、録画される範囲を画面上に示すメニューバーアプリです。範囲の外側を暗くするので、どこまでが映るかを見ながら操作できます。
 
 <p align="center">
-  <img src="docs/images/overview.gif" width="800" alt="「録画範囲を表示」を選ぶと、画面中央の録画範囲の外側が暗くなる様子">
+  <img src="docs/images/overview.gif" width="800" alt="メニューから「録画範囲を表示」を選ぶと、画面中央の録画範囲の外側が暗くなる様子">
 </p>
 
 RecBox 自身は録画しません。OBS ではディスプレイ全体をキャプチャし、RecBox が示す範囲だけを切り出して録画します。切り出すための値(クロップ値)は、RecBox のメニューからコピーできます。
@@ -60,7 +60,7 @@ shasum -a 256 -c RecBox-*-macos-arm64.zip.sha256
 ## 使い方
 
 <p align="center">
-  <img src="docs/images/menu.png" width="263" alt="RecBox のメニュー。録画範囲の表示、ディスプレイ・出力サイズ・背景の暗さの設定、OBS クロップ値とコピーボタンが並ぶ">
+  <img src="docs/images/menu.png" width="269" alt="RecBox のメニュー。録画範囲の表示、ディスプレイ・出力サイズ・背景の暗さの設定、OBS クロップ値とコピーボタンが並ぶ">
 </p>
 
 1. RecBox を起動すると、メニューバーにアイコンが出ます。この時点では、録画範囲はまだ表示されません。
