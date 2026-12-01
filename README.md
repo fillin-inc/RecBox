@@ -68,7 +68,7 @@ shasum -a 256 -c RecFrame-*-macos-arm64.zip.sha256
 ## 使い方
 
 <p align="center">
-  <img src="docs/images/menu.png" width="269" alt="RecFrame のメニュー。録画範囲の表示、ディスプレイ・出力サイズ・背景の暗さの設定、OBS クロップ値とコピーボタンが並ぶ">
+  <img src="docs/images/menu.png" width="275" alt="RecFrame のメニュー。録画範囲の表示、ディスプレイ・出力サイズ・背景の暗さの設定、OBS クロップ値とコピーボタンが並ぶ">
 </p>
 
 1. RecFrame を起動すると、メニューバーにアイコンが出ます。この時点では、録画範囲はまだ表示されません。
