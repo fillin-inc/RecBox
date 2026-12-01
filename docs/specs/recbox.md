@@ -698,7 +698,7 @@ CLI 版から次を削除する。
 
 ## 20. 移行に関する決定事項
 
-- **リポジトリ** — `fillin-inc/recbox` のまま変えない (private。ローカル: `~/Project/fillin/recbox`)。アプリ名 (`RecBox`) と揃えるための改名は今回は行わない
+- **リポジトリ** — アプリ名 (`RecBox`) と揃えて `fillin-inc/RecBox` に改名した (旧名 `fillin-inc/recbox` への URL は GitHub がリダイレクトする)。SwiftPM の target 名と仕様書のファイル名は `recbox` のまま変えない
 - **CLI 版の扱い** — v0.2.0 以前の Release (CLI の tar.gz) は削除せずに残す。アプリ版の最初の Release 以降、CLI は提供しない。README の入手手順をアプリ版に置き換える
 - **既存 `fillin/recording-guide-app`** — 一旦そのまま残す。`RecBox.app` が安定したら削除する。同じくメニューバー型だが、Xcode プロジェクト / `UserDefaults` 永続化を前提としており、本仕様とは方針が異なるため、そちらの spec は参照しない
 - **`dotfiles` 側の後始末** — `RecBox.app` 完成後に `.hammerspoon/recording_guide.lua` を削除し、`init.lua:158` の `require("recording_guide")` を除去する。手順は `dotfiles/docs/plans/add-recording-guide.md:236-237` にある
