@@ -40,5 +40,7 @@ jobs:
           app=.build/RecBox.app
           expected_version=$(sed -n 's/^let recboxVersion = "\(.*\)"$/\1/p' Sources/recbox/Version.swift)
           [ "$(plutil -extract CFBundleIdentifier raw "$app/Contents/Info.plist")" = "com.fillin-inc.RecBox" ]
+          [ "$(plutil -extract CFBundleIconFile raw "$app/Contents/Info.plist")" = "AppIcon" ]
+          [ -s "$app/Contents/Resources/AppIcon.icns" ]
           [ "$(plutil -extract LSUIElement raw "$app/Contents/Info.plist")" = "true" ]
           [ "$(plutil -extract CFBundleShortVersionString raw "$app/Contents/Info.plist")" = "$expected_version" ]
