@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import recbox
+@testable import recframe
 
 @Suite("GuideGeometry.explicitSize")
 struct GuideGeometryExplicitSizeTests {

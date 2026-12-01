@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import recbox
+@testable import recframe
 
 private func display(
     id: CGDirectDisplayID, index: Int, name: String, pixelWidth: Int, pixelHeight: Int
@@ -237,13 +237,13 @@ private func submenu(_ title: String, in items: [MenuItemDescriptor]) -> [MenuIt
 @Suite struct MenuModelLayoutTests {
     @Test func versionIsFirstDisabledItem() {
         let first = MenuModel.items(for: AppState(displays: [uhd])).first!
-        #expect(first.title == "RecBox \(recboxVersion)")
+        #expect(first.title == "RecFrame \(recframeVersion)")
         #expect(first.isEnabled == false)
     }
 
     @Test func quitIsLast() {
         let last = MenuModel.items(for: AppState(displays: [uhd])).last!
-        #expect(last.title == "RecBox を終了")
+        #expect(last.title == "RecFrame を終了")
         #expect(last.action == .quit)
     }
 

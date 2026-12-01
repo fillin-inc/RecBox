@@ -6,6 +6,14 @@
 
 ## [Unreleased]
 
+### 変更
+
+- アプリ名を `RecBox` から `RecFrame` に変更しました。他社の登録商標「RECBOX」と名前が重なるためです。
+  - アプリは `RecFrame.app`、Release の zip は `RecFrame-<tag>-macos-arm64.zip` になります。
+  - バンドル ID は `com.fillin-inc.RecFrame` になります。
+  - リポジトリ名を `fillin-inc/RecFrame` に変更しました。
+  - 以前の `RecBox.app` は、「アプリケーション」フォルダから削除してください。
+
 ## [1.0.0] - 2026-12-01
 
 CLI の `recbox` を、メニューバーに常駐する Mac アプリ `RecBox.app` に作り替えました。CLI は提供しなくなります。
@@ -67,7 +75,7 @@ CLI の `recbox` を、メニューバーに常駐する Mac アプリ `RecBox.a
 - ディスプレイ構成の変更に追従するようにしました。
 - Ctrl-C で確実に表示を消すようにしました。
 
-[Unreleased]: https://github.com/fillin-inc/RecBox/compare/v1.0.0...HEAD
-[1.0.0]: https://github.com/fillin-inc/RecBox/compare/v0.2.0...v1.0.0
-[0.2.0]: https://github.com/fillin-inc/RecBox/compare/v0.1.0...v0.2.0
-[0.1.0]: https://github.com/fillin-inc/RecBox/releases/tag/v0.1.0
+[Unreleased]: https://github.com/fillin-inc/RecFrame/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/fillin-inc/RecFrame/compare/v0.2.0...v1.0.0
+[0.2.0]: https://github.com/fillin-inc/RecFrame/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/fillin-inc/RecFrame/releases/tag/v0.1.0

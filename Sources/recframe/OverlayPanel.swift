@@ -30,7 +30,7 @@ final class OverlayPanel {
         panel.hasShadow = false
         // 背面アプリをクリック・スクロール・ドラッグできるようにする。
         panel.ignoresMouseEvents = true
-        // メニュー (`.popUpMenu`) の 1 段下。RecBox 自身のメニューを背景の上に描かせるため
+        // メニュー (`.popUpMenu`) の 1 段下。RecFrame 自身のメニューを背景の上に描かせるため
         // (spec §9.1)。通常のウィンドウ・メニューバーよりは上になる。
         panel.level = NSWindow.Level(rawValue: NSWindow.Level.popUpMenu.rawValue - 1)
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]

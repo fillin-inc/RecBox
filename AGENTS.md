@@ -9,13 +9,13 @@
 
 ## リポジトリ概要
 
-`recbox`(成果物は `RecBox.app`)— macOS のディスプレイ上に、物理ピクセル換算で指定サイズ(既定は FHD)の録画領域を可視化するメニューバーアプリ。
+`recframe`(成果物は `RecFrame.app`)— macOS のディスプレイ上に、物理ピクセル換算で指定サイズ(既定は FHD)の録画領域を可視化するメニューバーアプリ。
 
 OBS ではディスプレイ全体をキャプチャし、本アプリが示す領域だけをクロップして録画する。本アプリ自身は録画を行わない。
 
-メニューバーにだけアイコンを出し(`LSUIElement`、Dock にも Cmd-Tab にも現れない)、ディスプレイ・出力サイズ・背景の暗さはメニューから選ぶ。「RecBox を終了」で録画範囲の表示とアイコンが確実に消えることを重視する。設定の永続化・自動起動・CLI インターフェースは持たない(CLI 版は v0.2.0 まで)。
+メニューバーにだけアイコンを出し(`LSUIElement`、Dock にも Cmd-Tab にも現れない)、ディスプレイ・出力サイズ・背景の暗さはメニューから選ぶ。「RecFrame を終了」で録画範囲の表示とアイコンが確実に消えることを重視する。設定の永続化・自動起動・CLI インターフェースは持たない(CLI 版は v0.2.0 まで)。
 
-詳細仕様は `docs/specs/recbox.md` を参照する。
+詳細仕様は `docs/specs/recframe.md` を参照する。
 
 ## 技術スタック
 
@@ -27,7 +27,7 @@ OBS ではディスプレイ全体をキャプチャし、本アプリが示す�
 - lint / format: `swift format`(設定は `.swift-format`)
 - CI: GitHub Actions(`.github/workflows/ci.yml`、`macos-26` runner で lint → build → test → .app の組み立て)。`release.yml` が `v*` タグから Release を発行
 - 外部依存: なし(テスト / lint もツールチェーン同梱のものだけを使い、package 依存は増やさない)
-- 成果物: `RecBox.app`(`scripts/build-app.sh` が `.build/RecBox.app` に組み立てる。中の実行ファイルは 1 つ、ad-hoc 署名)。配布は `v*` タグ push で `release.yml` が zip を GitHub Release に添付する
+- 成果物: `RecFrame.app`(`scripts/build-app.sh` が `.build/RecFrame.app` に組み立てる。中の実行ファイルは 1 つ、ad-hoc 署名)。配布は `v*` タグ push で `release.yml` が zip を GitHub Release に添付する
 - ライセンス: MIT(`LICENSE` を参照)
 
 ## ビルド・開発コマンド
@@ -38,11 +38,11 @@ swift build                                          # デバッグビルド
 swift test                                           # 自動テスト
 swift format lint --strict --recursive Sources Tests # lint
 swift format --in-place --recursive Sources Tests    # 自動整形
-scripts/build-app.sh                                 # .build/RecBox.app を組み立てて ad-hoc 署名(追加ビルドフラグは環境変数 SWIFT_BUILD_FLAGS)
+scripts/build-app.sh                                 # .build/RecFrame.app を組み立てて ad-hoc 署名(追加ビルドフラグは環境変数 SWIFT_BUILD_FLAGS)
 ```
 
-- 自動テストの対象は**画面を必要としない純粋な計算**に限定する(サイズ算出 / crop 値算出 / 状態遷移 / メニューの組み立て)。`NSScreen` / `CGDisplay` / `NSPanel` に触れる層は自動テストの対象外とし、ディスプレイ情報を引数で受け取る純粋関数と薄いブリッジ層に分けて書く。詳細は `docs/specs/recbox.md` の「§14.3 自動テストの方針」を参照する。
-- executable target を `.testTarget` の依存に直接指定し、`@testable import recbox` でテストする。ライブラリ target への分割は行わない。
+- 自動テストの対象は**画面を必要としない純粋な計算**に限定する(サイズ算出 / crop 値算出 / 状態遷移 / メニューの組み立て)。`NSScreen` / `CGDisplay` / `NSPanel` に触れる層は自動テストの対象外とし、ディスプレイ情報を引数で受け取る純粋関数と薄いブリッジ層に分けて書く。詳細は `docs/specs/recframe.md` の「§14.3 自動テストの方針」を参照する。
+- executable target を `.testTarget` の依存に直接指定し、`@testable import recframe` でテストする。ライブラリ target への分割は行わない。
 
 ## コミット指針
 
@@ -97,7 +97,7 @@ scripts/build-app.sh                                 # .build/RecBox.app を組�
   swift test
   ```
 
-- GUI 挙動(オーバーレイ表示・クリック透過・メニューバーのアイコンとメニュー・Dock 非表示)は CI では検証できないため、描画まわりを変更した場合は `docs/specs/recbox.md` の「§17 手動テスト項目」を実機で確認し、確認結果を PR 本文に書く。
+- GUI 挙動(オーバーレイ表示・クリック透過・メニューバーのアイコンとメニュー・Dock 非表示)は CI では検証できないため、描画まわりを変更した場合は `docs/specs/recframe.md` の「§17 手動テスト項目」を実機で確認し、確認結果を PR 本文に書く。
 
 ## GitHub 参照
 

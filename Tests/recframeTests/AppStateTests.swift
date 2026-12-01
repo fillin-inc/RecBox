@@ -1,7 +1,7 @@
 import CoreGraphics
 import Testing
 
-@testable import recbox
+@testable import recframe
 
 // 内蔵 (3024x1964, 1512x982pt) / 外部 4K (3840x2160, 1920x1080pt) / 外部 FHD (1920x1080) の定義。
 private func builtIn(id: CGDirectDisplayID = 1, index: Int = 0) -> DisplayInfo {

@@ -1,15 +1,15 @@
 #!/usr/bin/env bash
-# RecBox.app を組み立てて ad-hoc 署名する (docs/specs/recbox.md §14.2)。
+# RecFrame.app を組み立てて ad-hoc 署名する (docs/specs/recframe.md §14.2)。
 #
 # 使い方: scripts/build-app.sh
 #   SWIFT_BUILD_FLAGS: swift build に追加で渡すフラグ (空白区切り)。
 #     例: SWIFT_BUILD_FLAGS="--build-system native" scripts/build-app.sh
-# 出力: .build/RecBox.app
+# 出力: .build/RecFrame.app
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
 
-APP=".build/RecBox.app"
+APP=".build/RecFrame.app"
 
 # 追加フラグは意図的に単語分割する。
 read -r -a extra_flags <<<"${SWIFT_BUILD_FLAGS:-}"
@@ -20,14 +20,14 @@ rm -rf "$APP"
 swift build -c release ${extra_flags[@]+"${extra_flags[@]}"}
 bin_path="$(swift build -c release ${extra_flags[@]+"${extra_flags[@]}"} --show-bin-path)"
 
-version="$(sed -n 's/^let recboxVersion = "\(.*\)"$/\1/p' Sources/recbox/Version.swift)"
+version="$(sed -n 's/^let recframeVersion = "\(.*\)"$/\1/p' Sources/recframe/Version.swift)"
 if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-  echo "error: Version.swift から recboxVersion を読み取れない (得られた値: '$version')" >&2
+  echo "error: Version.swift から recframeVersion を読み取れない (得られた値: '$version')" >&2
   exit 1
 fi
 
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources"
-cp "$bin_path/recbox" "$APP/Contents/MacOS/RecBox"
+cp "$bin_path/recframe" "$APP/Contents/MacOS/RecFrame"
 cp packaging/Info.plist "$APP/Contents/Info.plist"
 plutil -replace CFBundleShortVersionString -string "$version" "$APP/Contents/Info.plist"
 plutil -replace CFBundleVersion -string "$version" "$APP/Contents/Info.plist"

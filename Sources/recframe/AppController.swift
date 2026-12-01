@@ -53,7 +53,7 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.removeObserver(self)
     }
 
-    /// `RecBox.app` が起動中にもう一度開かれたとき、メニューバーのアイコンからメニューを開く (spec §5.11)。
+    /// `RecFrame.app` が起動中にもう一度開かれたとき、メニューバーのアイコンからメニューを開く (spec §5.11)。
     /// アイコンをクリックしたのと同じ動作で、最前面への切り替えはしない。
     func applicationShouldHandleReopen(
         _ sender: NSApplication, hasVisibleWindows flag: Bool
@@ -192,19 +192,19 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         switch MenuModel.icon(for: state) {
         case .hidden:
             symbol = "rectangle.dashed"
-            description = "RecBox (録画範囲を隠しています)"
+            description = "RecFrame (録画範囲を隠しています)"
         case .shown:
             symbol = "rectangle.inset.filled"
-            description = "RecBox (録画範囲を表示しています)"
+            description = "RecFrame (録画範囲を表示しています)"
         case .notice:
             symbol = "exclamationmark.triangle"
-            description = "RecBox (通知があります)"
+            description = "RecFrame (通知があります)"
         }
         let image = NSImage(systemSymbolName: symbol, accessibilityDescription: description)
         image?.isTemplate = true
         button.image = image
         // シンボルが取れない場合でもアイコンが消えて操作できなくならないよう、文字で代える。
-        button.title = image == nil ? "RecBox" : ""
+        button.title = image == nil ? "RecFrame" : ""
         button.setAccessibilityLabel(description)
     }
 }
