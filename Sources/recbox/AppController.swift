@@ -53,20 +53,16 @@ final class AppController: NSObject, NSApplicationDelegate, NSMenuDelegate {
         NotificationCenter.default.removeObserver(self)
     }
 
-    /// `RecBox.app` が起動中にもう一度開かれたとき、マウスカーソルの位置にメニューを出す (spec §5.11)。
-    /// アイコンがメニューバーの項目の多さやノッチで隠れていても、全操作と終了ができるようにする。
+    /// `RecBox.app` が起動中にもう一度開かれたとき、メニューバーのアイコンからメニューを開く (spec §5.11)。
+    /// アイコンをクリックしたのと同じ動作で、最前面への切り替えはしない。
     func applicationShouldHandleReopen(
         _ sender: NSApplication, hasVisibleWindows flag: Bool
     ) -> Bool {
-        // `popUp` はメニューを閉じるまで戻らない。Apple Event の処理の中で止まらないよう、
+        // メニューを閉じるまで `performClick` は戻らない。Apple Event の処理の中で止まらないよう、
         // 次の実行ループに回す。すでにメニューが開いているなら重ねて出さない。
         Task { @MainActor [weak self] in
             guard let self, !self.isMenuOpen else { return }
-            // メニューバーアプリは通常アクティブでないため、前面にしないとメニューが
-            // キー入力やクリックを受けられないことがある。
-            NSApp.activate()
-            // `in: nil` の `at:` はスクリーン座標で、`NSEvent.mouseLocation` と同じ系。
-            self.menu.popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil)
+            self.statusItem?.button?.performClick(nil)
         }
         // 既定の再オープン処理 (ウィンドウを開く等) は不要。
         return false
